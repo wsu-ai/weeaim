@@ -32,6 +32,10 @@ from app.models import (
     IdeaVersion,
     Organization,
     Consent,
+    DfvAssessment,
+    Experiment,
+    ExperimentObservation,
+    ExperimentVersion,
     Respondent,
     Risk,
     OrganizationMember,
@@ -66,6 +70,9 @@ CHILD_MODELS = (
     Risk,
     Respondent,
     Consent,
+    Experiment,
+    ExperimentVersion,
+    DfvAssessment,
 )
 
 
@@ -121,7 +128,8 @@ class World:
             async with async_session() as session:
                 await set_current_organization(session, org.id)
                 ventures = select(Venture.id).where(Venture.organization_id == org.id)
-                for model in (EvidenceLink, HypothesisVersion, Hypothesis, EvidenceRecord, Consent, Respondent, Risk,
+                for model in (ExperimentObservation, ExperimentVersion, Experiment, DfvAssessment,
+                              EvidenceLink, HypothesisVersion, Hypothesis, EvidenceRecord, Consent, Respondent, Risk,
                               DocumentChunk, Document, EvidenceItem, WizardResponseRevision,
                               WizardResponse, IdeaVersion, VentureMember, AIRun):
                     await session.execute(delete(model).where(model.venture_id.in_(ventures)))
@@ -191,6 +199,12 @@ async def build_full_venture(c: AsyncClient, org: Org, email: str) -> uuid.UUID:
         f"{base}/respondents/{respondent.json()['id']}/consents", json={"purpose": "Interview"}, headers=h
     )
     assert risk.status_code == respondent.status_code == consent.status_code == 201
+    # Experiment registry and DFV rubric (EEAIM v2.0 slice 3).
+    experiment = await c.post(f"{base}/experiments", json={"title": "Recipe test"}, headers=h)
+    rating = await c.post(
+        f"{base}/dfv-rubric/assessments", json={"criterion": "market_size", "rating": "weak", "reason": "Niche"}, headers=h
+    )
+    assert experiment.status_code == rating.status_code == 201
 
     async with async_session() as session:
         await set_current_organization(session, org.id)

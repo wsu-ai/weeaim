@@ -9,6 +9,13 @@ from app.models.evidence import EvidenceItem, EvidenceLink, EvidenceRecord
 from app.models.external_source import ExternalSource
 from app.models.hypothesis import Hypothesis, HypothesisVersion
 from app.models.validation import Consent, Respondent, Risk
+from app.models.experiments import (
+    DfvAssessment,
+    DfvRubricVersion,
+    Experiment,
+    ExperimentObservation,
+    ExperimentVersion,
+)
 from app.models.organization import Organization, OrganizationMember
 from app.models.persona import PersonaMessage
 from app.models.tokens import OrganizationTokenLimits, TokenUsage
@@ -39,6 +46,11 @@ __all__ = [
     "Risk",
     "Respondent",
     "Consent",
+    "Experiment",
+    "ExperimentVersion",
+    "ExperimentObservation",
+    "DfvRubricVersion",
+    "DfvAssessment",
     "AIRun",
     "VentureAsset",
     "PersonaMessage",

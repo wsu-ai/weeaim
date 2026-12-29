@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.evidence import experiments as experiment_rules
 from app.evidence import ledger
 from app.models import EvidenceLink, EvidenceRecord, Hypothesis, HypothesisVersion, Risk, Venture, WizardResponse
 
@@ -42,6 +43,8 @@ class GateContext:
     pairs: list[tuple[Hypothesis, HypothesisVersion]]
     links: list[tuple[EvidenceLink, EvidenceRecord]]
     risks: list[Risk]
+    # The experiment registry (app/evidence/experiments.py:load_registry).
+    registry: list = field(default_factory=list)
     links_by_version: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -120,13 +123,16 @@ def evaluate_gates(ctx: GateContext) -> dict:
         "G3", *spec["G3"], failed, blocked=bool(blockers), risk_ids=[str(r.id) for r in blockers]
     )
 
-    # G4: registered tests with outcomes, no failed critical test, contradictions reviewed.
-    experiments = [e for e in _analysis(ctx, "validation_plan").get("experiments") or [] if isinstance(e, dict) and e.get("id")]
-    outcomes = _answers(ctx, "validation_plan").get("experiment_outcomes") or {}
-    critical = [outcomes.get(e["id"], "not_run") for e in experiments if e.get("critical")]
+    # G4: registered tests with outcomes from real evidence, no failed
+    # critical test, contradictions reviewed. Only the experiment registry
+    # counts -- never results typed into the Stage 12 plan (SRS E08).
+    summary = experiment_rules.summarize_registry(ctx.registry)
+    critical = [c["outcome"] for c in summary["critical"]]
     failed = []
-    if not experiments:
-        failed.append("no_experiments")
+    if not summary["total"]:
+        failed.append("no_registered_experiments")
+    elif not critical:
+        failed.append("no_critical_experiment")
     elif any(o == "not_run" for o in critical):
         failed.append("critical_experiments_not_run")
     if "failed" in critical:
@@ -184,4 +190,5 @@ async def load_context(session: AsyncSession, venture: Venture, responses: dict[
     ]
     links = await ledger.links_for_versions(session, [v.id for _, v in pairs])
     risks = list((await session.execute(select(Risk).where(Risk.venture_id == venture.id))).scalars())
-    return GateContext(responses=responses, pairs=pairs, links=links, risks=risks)
+    registry = await experiment_rules.load_registry(session, venture)
+    return GateContext(responses=responses, pairs=pairs, links=links, risks=risks, registry=registry)

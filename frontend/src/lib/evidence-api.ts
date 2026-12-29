@@ -234,6 +234,15 @@ export type DecisionDossier = {
   generated_at: string;
   stages: { slug: string; status: string }[];
   dfv: { scores: Record<string, number>; verdict: string | null; kind: "rubric_score" } | null;
+  dfv_rubric?: {
+    overall: number | null;
+    dimensions: Record<string, number | null>;
+    coverage: { supported: number; total: number; ratio: number };
+    unsupported: number;
+    unknown: number;
+    kind: "rubric_score";
+    rubric: string;
+  } | null;
   experiments: {
     total: number;
     counts: Record<"passed" | "failed" | "inconclusive" | "not_run", number>;
@@ -352,3 +361,127 @@ export const recordConsent = (
 ) => post<Consent>(`${base(ventureId)}/respondents/${respondentId}/consents`, body);
 export const withdrawConsent = (ventureId: string, respondentId: string, consentId: string, note?: string) =>
   post<Consent>(`${base(ventureId)}/respondents/${respondentId}/consents/${consentId}/withdraw`, { note: note ?? null });
+
+// --- Experiment registry (E08) and DFV rubric (E07) ------------------------------
+
+export type ExperimentState = "draft" | "registered" | "running" | "completed" | "cancelled";
+export type ExperimentOutcome = "passed" | "failed" | "inconclusive" | "not_run";
+export type ExperimentProtocol = {
+  assumption_tested: string;
+  method_type: string;
+  method: string;
+  participants: string;
+  sample_size: number | null;
+  metric: string;
+  unit: string;
+  comparator: "at_least" | "at_most";
+  pass_threshold: number | null;
+  fail_threshold: number | null;
+  critical: boolean;
+  duration_weeks: number | null;
+  budget: string;
+  stop_rule: string;
+};
+export type ExperimentVersionRead = ExperimentProtocol & {
+  id: string;
+  version_no: number;
+  amendment_reason: string | null;
+  created_at: string;
+};
+export type RegisteredExperiment = {
+  id: string;
+  key: string;
+  title: string;
+  hypothesis_id: string | null;
+  state: ExperimentState;
+  source: "ai_plan" | "founder";
+  source_ref: string | null;
+  registered_at: string | null;
+  current: ExperimentVersionRead;
+  versions: ExperimentVersionRead[];
+  registration_gaps: string[];
+  allowed_transitions: ExperimentState[];
+  outcome: ExperimentOutcome;
+  outcome_reason: string | null;
+  rule_version: string;
+  observations: {
+    id: string;
+    version_no: number;
+    value: number;
+    sample_n: number;
+    notes: string;
+    evidence_id: string;
+    evidence_origin: string;
+    counts: boolean;
+    created_at: string;
+  }[];
+};
+export type RegistrySummary = {
+  rule_version: string;
+  total: number;
+  drafts: number;
+  counts: Record<ExperimentOutcome, number>;
+  critical: { id: string; key: string; title: string; outcome: ExperimentOutcome; state: ExperimentState }[];
+};
+
+export const listExperiments = (ventureId: string) =>
+  request<{ rule_version: string; summary: RegistrySummary; experiments: RegisteredExperiment[] }>(
+    `${base(ventureId)}/experiments`,
+  );
+export const createExperiment = (ventureId: string, body: Partial<ExperimentProtocol> & { title: string }) =>
+  post<RegisteredExperiment>(`${base(ventureId)}/experiments`, body);
+export const importPlanExperiments = (ventureId: string, experimentIds?: string[]) =>
+  post<{ created: RegisteredExperiment[] }>(`${base(ventureId)}/experiments/import-plan`, {
+    experiment_ids: experimentIds ?? null,
+  });
+export const amendExperiment = (ventureId: string, experimentId: string, body: ExperimentProtocol & { amendment_reason: string }) =>
+  post<RegisteredExperiment>(`${base(ventureId)}/experiments/${experimentId}/versions`, body);
+export const transitionExperiment = (ventureId: string, experimentId: string, to: ExperimentState) =>
+  post<RegisteredExperiment>(`${base(ventureId)}/experiments/${experimentId}/transition`, { to });
+export const recordObservation = (
+  ventureId: string,
+  experimentId: string,
+  body: { evidence_id: string; value: number; sample_n: number; notes?: string },
+) => post<RegisteredExperiment>(`${base(ventureId)}/experiments/${experimentId}/observations`, body);
+
+export type DfvRating = "strong" | "moderate" | "weak" | "unknown";
+export type DfvCriterionStatus = "supported" | "unsupported" | "unknown" | "stale";
+export type DfvRubricResult = {
+  rubric: { key: string; dimensions: Record<string, string[]> };
+  kind: "rubric_score";
+  dimensions: Record<string, number | null>;
+  overall: number | null;
+  coverage: { supported: number; total: number; ratio: number };
+  unknown: number;
+  unsupported: number;
+  assessed: boolean;
+  criteria: {
+    dimension: string;
+    criterion: string;
+    rating: DfvRating;
+    status: DfvCriterionStatus;
+    assessor_kind: "ai" | "human" | null;
+    rationale: string;
+    reason: string | null;
+    evidence_ids: string[];
+    qualifying_evidence: number;
+    assessed_at: string | null;
+  }[];
+  history: {
+    id: string;
+    criterion: string;
+    rating: DfvRating;
+    assessor_kind: "ai" | "human";
+    reason: string | null;
+    rationale: string;
+    evidence_ids: string[];
+    created_at: string;
+  }[];
+};
+
+export const getDfvRubric = (ventureId: string) => request<DfvRubricResult>(`${base(ventureId)}/dfv-rubric`);
+export const importAiDfv = (ventureId: string) => post<DfvRubricResult>(`${base(ventureId)}/dfv-rubric/import-ai`, {});
+export const rateDfvCriterion = (
+  ventureId: string,
+  body: { criterion: string; rating: DfvRating; reason: string; rationale?: string; evidence_ids?: string[] },
+) => post<DfvRubricResult>(`${base(ventureId)}/dfv-rubric/assessments`, body);

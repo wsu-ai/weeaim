@@ -43,6 +43,8 @@ import { BusinessModelPanel } from "@/components/business-model-panel";
 import { CompetitivePositionPanel } from "@/components/competitive-position-panel";
 import { DecisionRoadmapPanel } from "@/components/decision-roadmap-panel";
 import { DfvAssessmentPanel } from "@/components/dfv-assessment-panel";
+import { DfvRubricPanel } from "@/components/dfv-rubric-panel";
+import { ExperimentRegistryPanel } from "@/components/experiment-registry-panel";
 import { EvidenceWorkspace } from "@/components/evidence-workspace";
 import { IdeaResearchPanel } from "@/components/idea-research-panel";
 import { LearningTools } from "@/components/learning-tools";
@@ -856,6 +858,13 @@ export default function VentureWizardPage() {
                     }}
                   />
                 )}
+                {selectedStage.slug === DFV && viewingRun === null && (
+                  <DfvRubricPanel
+                    key={`${ventureId}-dfv-rubric`}
+                    ventureId={ventureId}
+                    hasAiAssessment={isDfvAssessment(latestAnalysis)}
+                  />
+                )}
                 {selectedStage.slug === DFV && (
                   <DfvAssessmentPanel
                     key={`${ventureId}-dfv`}
@@ -923,6 +932,22 @@ export default function VentureWizardPage() {
                       queryClient.invalidateQueries({ queryKey: ["stages", ventureId] });
                       queryClient.invalidateQueries({ queryKey: ["research-history", ventureId] });
                     }}
+                  />
+                )}
+                {selectedStage.slug === VALIDATION && viewingRun === null && (
+                  <ExperimentRegistryPanel
+                    key={`${ventureId}-registry`}
+                    ventureId={ventureId}
+                    planExperiments={
+                      isValidationPlan(latestAnalysis)
+                        ? latestAnalysis.experiments.map((e) => ({ id: e.id, title: e.title }))
+                        : []
+                    }
+                    legacyResultIds={Object.entries(
+                      ((selectedStage.answers ?? {}) as ValidationResults).experiment_results ?? {},
+                    )
+                      .filter(([, r]) => r && r.value !== null && r.value !== undefined)
+                      .map(([id]) => id)}
                   />
                 )}
                 {selectedStage.slug === FINANCIALS && (

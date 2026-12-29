@@ -1878,7 +1878,8 @@
       "evidence": "검증 증거",
       "qualifyingOf": "{total}개 중 {qualifying}개",
       "seed": "최소 시드 자금",
-      "gates": "증거 게이트 (정책 {version})"
+      "gates": "증거 게이트 (정책 {version})",
+      "rubricCoverage": "루브릭 점수 · {total}개 중 {supported}개 기준에 증거"
     },
     "warnings": {
       "operating_loss_remains": "3년 차에도 적자입니다. 손실을 자금으로 메운다고 지속 가능해지지는 않습니다.",
@@ -1924,7 +1925,9 @@
       "no_marketing_plan": "마케팅 계획을 만드세요 (14단계).",
       "marketing_budget_over_projection": "마케팅 예산이 재무 예측보다 큽니다. 둘을 맞추세요.",
       "no_submitted_decision": "15단계 결정을 제출하세요.",
-      "gate_not_passed": "{gate}을(를) 아직 통과하지 못했습니다."
+      "gate_not_passed": "{gate}을(를) 아직 통과하지 못했습니다.",
+      "no_registered_experiments": "실험을 등록부에 등록하세요 (12단계).",
+      "no_critical_experiment": "등록한 실험 중 하나 이상을 핵심으로 표시하세요."
     }
   },
   "Respondents": {
@@ -2000,6 +2003,125 @@
       "mitigated": "완화됨",
       "accepted": "수용됨",
       "closed": "종료"
+    }
+  },
+  "Experiments": {
+    "title": "실험 등록부",
+    "intro": "실험을 실행하기 전에 등록하세요. 등록하면 통과 기준이 고정됩니다. 검토를 마친 실제 증거로 뒷받침된 결과가 있는 등록 실험만 게이트와 결정에 반영됩니다.",
+    "legacyUnverified": "위 계획에 직접 입력한 결과 {count}개는 검증되지 않아 반영되지 않습니다. 실험을 등록하고 증거와 함께 결과를 기록하세요.",
+    "summary": "등록 {total}개: 통과 {passed}, 실패 {failed}, 결론 없음 {inconclusive}, 미실시 {notRun} · 초안 {drafts}",
+    "fromPlan": "AI 계획의 실험",
+    "importAll": "모두 등록부로 복사",
+    "import": "등록부로 복사",
+    "newTitle": "새 실험",
+    "add": "실험 추가",
+    "none": "아직 등록부에 실험이 없습니다.",
+    "critical": "핵심",
+    "versionN": "v{n}",
+    "noMetric": "지표 없음",
+    "sampleOf": "표본 {n}",
+    "gaps": "등록 전에 필요: {fields}",
+    "missing": "먼저 {field}을(를) 입력하세요.",
+    "insufficientSample": "표본 부족",
+    "states": {
+      "draft": "초안",
+      "registered": "등록됨",
+      "running": "진행 중",
+      "completed": "완료",
+      "cancelled": "취소됨"
+    },
+    "outcomes": {
+      "passed": "통과",
+      "failed": "실패",
+      "inconclusive": "결론 없음",
+      "not_run": "미실시"
+    },
+    "moveTo": {
+      "registered": "등록",
+      "running": "시작",
+      "completed": "완료로 표시",
+      "cancelled": "취소"
+    },
+    "reasons": {
+      "no_qualifying_observation": "먼저 검토를 마친 실제 증거로 뒷받침된 결과를 기록하세요."
+    },
+    "fields": {
+      "metric": "지표",
+      "pass_threshold": "통과 기준",
+      "fail_threshold": "실패 기준",
+      "sample_size": "계획 표본 수",
+      "stop_rule": "중단 규칙"
+    },
+    "amend": "프로토콜 수정",
+    "editProtocol": "프로토콜 편집",
+    "amendmentReason": "수정하는 이유는 무엇인가요?",
+    "changeNote": "무엇이 바뀌었나요?",
+    "amendNote": "원래 프로토콜은 그대로 보관되고, 수정 내용은 새 버전이 됩니다.",
+    "saveVersion": "새 버전 저장",
+    "observationEvidence": "이 결과의 증거 (✓ 인정)",
+    "chooseEvidence": "증거 선택…",
+    "value": "결과",
+    "sampleN": "n",
+    "record": "결과 기록",
+    "observationRule": "페르소나 대화, AI 초안, 검토 전 증거로 뒷받침된 결과는 보관되지만 반영되지 않습니다.",
+    "observationLine": "v{version}: {value} (n = {n})",
+    "notCounted": "반영 안 됨",
+    "history": "프로토콜 버전",
+    "saveFailed": "저장하지 못했습니다. 다시 시도해 주세요."
+  },
+  "DfvRubric": {
+    "title": "DFV 루브릭 (증거 연결)",
+    "intro": "각 기준을 평가하고 근거가 되는 증거를 연결하세요. 검토를 마친 실제 증거가 없는 평가는 아무리 높아도 '근거 없음'으로 남습니다.",
+    "importAi": "AI 평가로 시작",
+    "criterion": "기준",
+    "rating": "평가",
+    "assessor": "평가자",
+    "support": "증거",
+    "rerate": "다시 평가",
+    "reason": "이렇게 평가한 이유는?",
+    "evidence": "근거 증거 (✓ 인정)",
+    "saveRating": "평가 저장",
+    "saveFailed": "저장하지 못했습니다. 다시 시도해 주세요.",
+    "history": "평가 이력",
+    "overall": "종합",
+    "coverage": "증거 충족도",
+    "notAssessed": "—",
+    "notProbability": "이 점수는 루브릭 점수이며 성공 확률이 아닙니다.",
+    "unknownExcluded": "{n}개 기준은 미확인이라 점수에서 제외했습니다.",
+    "dimensions": {
+      "desirability": "바람직성",
+      "feasibility": "실현 가능성",
+      "viability": "지속 가능성"
+    },
+    "ratings": {
+      "strong": "강함",
+      "moderate": "보통",
+      "weak": "약함",
+      "unknown": "미확인"
+    },
+    "assessors": {
+      "ai": "AI",
+      "human": "본인"
+    },
+    "statuses": {
+      "supported": "근거 있음",
+      "unsupported": "근거 없음",
+      "unknown": "미확인",
+      "stale": "재확인 필요 — 증거 철회됨"
+    },
+    "criteria": {
+      "problem_severity": "문제의 심각성",
+      "demand_evidence": "수요 증거",
+      "willingness_to_pay": "지불 의향",
+      "differentiation_appeal": "차별화 매력",
+      "technical_complexity": "기술적 복잡성",
+      "resources_and_team": "자원과 팀",
+      "regulatory_barriers": "규제 장벽",
+      "time_to_market": "출시 소요 기간",
+      "market_size": "시장 규모",
+      "revenue_model": "수익 모델",
+      "unit_economics": "단위 경제성",
+      "defensibility": "방어 가능성"
     }
   }
 }

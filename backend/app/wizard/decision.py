@@ -25,7 +25,8 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.evidence import gates, ledger
+from app.evidence import dfv_rubric, gates, ledger
+from app.evidence import experiments as experiment_rules
 from app.models import EvidenceRecord, Venture, WizardResponse
 from app.wizard import validation_plan
 
@@ -103,7 +104,11 @@ async def build_dossier(
         for link, record in links
         if link.polarity == "contradicts" and record.review_state != "withdrawn"
     ]
-    experiments = _experiments(responses)
+    # Only registered experiments count (SRS E08); the Stage 12 typed-in
+    # results are reported separately as unverified.
+    experiments = {**experiment_rules.summarize_registry(gate_context.registry),
+                   "legacy_unverified": _experiments(responses)}
+    rubric = await dfv_rubric.evaluate_venture(session, venture)
     finance = _finance(responses)
 
     proceed_reasons: list[str] = []
@@ -140,6 +145,13 @@ async def build_dossier(
             for slug in stage_slugs
         ],
         "dfv": _dfv(responses),
+        # The evidence-linked rubric (E07): score and coverage kept apart.
+        "dfv_rubric": (
+            {"overall": rubric["overall"], "dimensions": rubric["dimensions"], "coverage": rubric["coverage"],
+             "unsupported": rubric["unsupported"], "unknown": rubric["unknown"], "kind": "rubric_score",
+             "rubric": rubric["rubric"]["key"]}
+            if rubric["assessed"] else None
+        ),
         "experiments": experiments,
         "finance": finance,
         "evidence": {

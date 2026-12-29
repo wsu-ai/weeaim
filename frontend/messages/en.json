@@ -1878,7 +1878,8 @@
       "evidence": "Validating evidence",
       "qualifyingOf": "{qualifying} of {total}",
       "seed": "Minimum seed capital",
-      "gates": "Evidence gates (policy {version})"
+      "gates": "Evidence gates (policy {version})",
+      "rubricCoverage": "Rubric score · evidence for {supported} of {total} criteria"
     },
     "warnings": {
       "operating_loss_remains": "The business still loses money in year 3. Funding the losses doesn't make it sustainable.",
@@ -1924,7 +1925,9 @@
       "no_marketing_plan": "Create the marketing plan (Stage 14).",
       "marketing_budget_over_projection": "The marketing budget is higher than the projection allows — reconcile them.",
       "no_submitted_decision": "Submit a Stage 15 decision.",
-      "gate_not_passed": "{gate} hasn't passed yet."
+      "gate_not_passed": "{gate} hasn't passed yet.",
+      "no_registered_experiments": "Register your experiments in the registry (Stage 12).",
+      "no_critical_experiment": "Mark at least one registered experiment as critical."
     }
   },
   "Respondents": {
@@ -2000,6 +2003,125 @@
       "mitigated": "Mitigated",
       "accepted": "Accepted",
       "closed": "Closed"
+    }
+  },
+  "Experiments": {
+    "title": "Experiment registry",
+    "intro": "Register an experiment before you run it: its pass bar is then locked. Only registered experiments with results backed by reviewed, real evidence count toward the gates and your decision.",
+    "legacyUnverified": "{count, plural, one {# result} other {# results}} typed into the plan above {count, plural, one {is} other {are}} unverified and don't count. Register the experiment and record the result with its evidence.",
+    "summary": "{total} registered: {passed} passed, {failed} failed, {inconclusive} inconclusive, {notRun} not run · {drafts} drafts",
+    "fromPlan": "Experiments in the AI plan",
+    "importAll": "Copy all to registry",
+    "import": "Copy to registry",
+    "newTitle": "New experiment",
+    "add": "Add experiment",
+    "none": "No experiments in the registry yet.",
+    "critical": "Critical",
+    "versionN": "v{n}",
+    "noMetric": "No metric yet",
+    "sampleOf": "sample {n}",
+    "gaps": "Needs before registering: {fields}",
+    "missing": "Add a {field} first.",
+    "insufficientSample": "sample too small",
+    "states": {
+      "draft": "Draft",
+      "registered": "Registered",
+      "running": "Running",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "outcomes": {
+      "passed": "Passed",
+      "failed": "Failed",
+      "inconclusive": "Inconclusive",
+      "not_run": "Not run"
+    },
+    "moveTo": {
+      "registered": "Register",
+      "running": "Start",
+      "completed": "Mark completed",
+      "cancelled": "Cancel"
+    },
+    "reasons": {
+      "no_qualifying_observation": "Record a result backed by reviewed, real evidence first."
+    },
+    "fields": {
+      "metric": "Metric",
+      "pass_threshold": "Pass threshold",
+      "fail_threshold": "Fail threshold",
+      "sample_size": "Planned sample size",
+      "stop_rule": "Stop rule"
+    },
+    "amend": "Amend protocol",
+    "editProtocol": "Edit protocol",
+    "amendmentReason": "Why are you amending it?",
+    "changeNote": "What changed?",
+    "amendNote": "The original protocol stays on record; the amendment becomes a new version.",
+    "saveVersion": "Save new version",
+    "observationEvidence": "Evidence for this result (✓ counts)",
+    "chooseEvidence": "Choose evidence…",
+    "value": "Result",
+    "sampleN": "n",
+    "record": "Record result",
+    "observationRule": "Results backed by persona chats, AI drafts or unreviewed evidence are kept but don't count.",
+    "observationLine": "v{version}: {value} (n = {n})",
+    "notCounted": "doesn't count",
+    "history": "Protocol versions",
+    "saveFailed": "Couldn't save. Please try again."
+  },
+  "DfvRubric": {
+    "title": "DFV rubric (evidence-linked)",
+    "intro": "Rate each criterion and link the evidence behind it. A rating without reviewed, real evidence stays unsupported, however strong it is.",
+    "importAi": "Start from the AI's ratings",
+    "criterion": "Criterion",
+    "rating": "Rating",
+    "assessor": "Rated by",
+    "support": "Evidence",
+    "rerate": "Re-rate",
+    "reason": "Why this rating?",
+    "evidence": "Evidence it rests on (✓ counts)",
+    "saveRating": "Save rating",
+    "saveFailed": "Couldn't save. Please try again.",
+    "history": "Rating history",
+    "overall": "Overall",
+    "coverage": "Evidence coverage",
+    "notAssessed": "—",
+    "notProbability": "These are rubric scores, not probabilities of success.",
+    "unknownExcluded": "{n, plural, one {# criterion is} other {# criteria are}} unknown and left out of the score.",
+    "dimensions": {
+      "desirability": "Desirability",
+      "feasibility": "Feasibility",
+      "viability": "Viability"
+    },
+    "ratings": {
+      "strong": "Strong",
+      "moderate": "Moderate",
+      "weak": "Weak",
+      "unknown": "Unknown"
+    },
+    "assessors": {
+      "ai": "AI",
+      "human": "You"
+    },
+    "statuses": {
+      "supported": "Supported",
+      "unsupported": "Unsupported",
+      "unknown": "Unknown",
+      "stale": "Stale — evidence withdrawn"
+    },
+    "criteria": {
+      "problem_severity": "Problem severity",
+      "demand_evidence": "Demand evidence",
+      "willingness_to_pay": "Willingness to pay",
+      "differentiation_appeal": "Differentiation appeal",
+      "technical_complexity": "Technical complexity",
+      "resources_and_team": "Resources and team",
+      "regulatory_barriers": "Regulatory barriers",
+      "time_to_market": "Time to market",
+      "market_size": "Market size",
+      "revenue_model": "Revenue model",
+      "unit_economics": "Unit economics",
+      "defensibility": "Defensibility"
     }
   }
 }

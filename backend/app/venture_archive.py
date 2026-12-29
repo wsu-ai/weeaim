@@ -26,6 +26,10 @@ from app.models import (
     HypothesisVersion,
     IdeaVersion,
     PersonaMessage,
+    DfvAssessment,
+    Experiment,
+    ExperimentObservation,
+    ExperimentVersion,
     Consent,
     Respondent,
     Risk,
@@ -186,6 +190,29 @@ async def export_venture(session: AsyncSession, venture: Venture) -> dict:
             {"title": r.title, "lens": r.lens, "category": r.category, "severity": r.severity,
              "residual_severity": r.residual_severity, "mitigation": r.mitigation, "status": r.status}
             for r in await rows(Risk, Risk.created_at, Risk.id)
+        ],
+        # Registered experiments keep their versions and observations; DFV
+        # assessments keep the AI original and every human re-rating.
+        "experiments": [
+            {"id": str(e.id), "key": e.key, "title": e.title, "state": e.state, "source": e.source,
+             "registered_at": _iso(e.registered_at)}
+            for e in await rows(Experiment, Experiment.number)
+        ],
+        "experiment_versions": [
+            {"experiment_id": str(v.experiment_id), "version": v.version_no, "metric": v.metric,
+             "comparator": v.comparator, "pass_threshold": str(v.pass_threshold), "sample_size": v.sample_size,
+             "amendment_reason": v.amendment_reason, "created_at": _iso(v.created_at)}
+            for v in await rows(ExperimentVersion, ExperimentVersion.experiment_id, ExperimentVersion.version_no)
+        ],
+        "experiment_observations": [
+            {"version_id": str(o.experiment_version_id), "evidence_id": str(o.evidence_id), "value": str(o.value),
+             "sample_n": o.sample_n, "created_at": _iso(o.created_at)}
+            for o in await rows(ExperimentObservation, ExperimentObservation.created_at, ExperimentObservation.id)
+        ],
+        "dfv_assessments": [
+            {"criterion": a.criterion, "rating": a.rating, "assessor_kind": a.assessor_kind, "reason": a.reason,
+             "evidence_ids": [str(i) for i in a.evidence_ids], "created_at": _iso(a.created_at)}
+            for a in await rows(DfvAssessment, DfvAssessment.created_at, DfvAssessment.id)
         ],
         "documents": [
             {"filename": d.original_filename, "mime_type": d.mime_type, "size_bytes": d.size_bytes,

@@ -257,8 +257,17 @@ function DossierSummary({ dossier }: { dossier: DecisionDossier }) {
     {
       key: "dfv",
       label: t("dossier.dfv"),
-      value: dossier.dfv ? String(dossier.dfv.scores.overall ?? "—") : t("dossier.notAssessed"),
-      detail: dossier.dfv ? t("dossier.rubricNote") : undefined,
+      // The evidence-linked rubric (E07) when assessed; else the AI's scores.
+      value: dossier.dfv_rubric
+        ? String(dossier.dfv_rubric.overall ?? "—")
+        : dossier.dfv
+          ? String(dossier.dfv.scores.overall ?? "—")
+          : t("dossier.notAssessed"),
+      detail: dossier.dfv_rubric
+        ? t("dossier.rubricCoverage", { supported: dossier.dfv_rubric.coverage.supported, total: dossier.dfv_rubric.coverage.total })
+        : dossier.dfv
+          ? t("dossier.rubricNote")
+          : undefined,
     },
     {
       key: "experiments",

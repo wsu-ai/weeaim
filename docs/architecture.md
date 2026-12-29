@@ -858,6 +858,33 @@ Migration `c2d9e6f1a734` adds `risks`, `respondents` and `consents`, all under f
 - Faculty review and exploration exceptions aren't built yet (they need cohorts), so results report `faculty_review: "not_configured"`.
 - Stage 15 **proceed** now also requires G1–G5 passed and no blocking risk. The dossier includes gates and blocking risks, and both are frozen into the decision snapshot.
 
+## Experiment registry and DFV rubric (EEAIM v2.0 SRS E08, E07)
+
+Migration `d4f7a2c9e815` adds:
+- `experiments`, `experiment_versions` and `experiment_observations` (tenant, forced RLS);
+- `dfv_assessments` (tenant, forced RLS);
+- `dfv_rubric_versions`, a global read-only reference table seeded with `dfv-2027.1`.
+
+Triggers reject UPDATE on versions, observations and assessments.
+
+**Experiments** (`app/evidence/experiments.py`, `routers/experiments.py`):
+- States: `draft` → `registered` → `running` → `completed`, or `cancelled` from any open state.
+- Registering needs a metric, a pass threshold, a sample size and a stop rule. After that the protocol is never edited in place: **amend** adds a version with a reason, and the original is kept.
+- Observations cite an evidence record of the same venture. The outcome (rule `2027.1`) is computed from the latest observation on the current version whose evidence **qualifies**:
+  - no such observation → `not_run`;
+  - `sample_n` below the planned sample → `inconclusive` (`insufficient_sample`);
+  - otherwise `validation_plan.evaluate` gives `passed`, `failed` or `inconclusive`.
+- `completed` requires an outcome. **Import from the Stage 12 plan** copies protocol fields only. Results typed into Stage 12 are never imported and are shown as unverified.
+- Gate **G4** and the Stage 15 experiment counts read **only this registry**.
+
+**DFV rubric** (`app/evidence/dfv_rubric.py`, `routers/dfv.py`):
+- A criterion's current rating is its latest assessment (AI or human). Earlier ones are the history.
+- Scoring: points strong 100, moderate 60, weak 20; `unknown` is excluded and disclosed. Dimension score = weighted mean of known criteria; overall = mean of dimensions. It's a **rubric score, not a probability**.
+- **Coverage**, the number of criteria backed by qualifying evidence, is reported separately.
+- Criterion status is `supported`, `unsupported` (for example AI-only), `unknown`, or `stale` (linked evidence withdrawn or rejected).
+- Human re-ratings require a reason (CHECK constraint). "Import AI ratings" copies the Stage 9 AI assessment in as unsupported `ai` rows.
+- The Stage 15 dossier shows the rubric score and coverage once assessments exist.
+
 ## Stage 15 decision and roadmap (EEAIM v2.0 SRS E09, basic)
 
 `app/wizard/decision.py` builds a deterministic **dossier** at `GET /api/ventures/{id}/decision-dossier`. It contains:
