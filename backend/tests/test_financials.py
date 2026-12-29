@@ -20,7 +20,14 @@ from app.ai.schemas import FinancialDraft, FinancialInputs
 from app.dependencies import get_ai_provider
 from app.main import app
 from app.wizard.competitive_position import DATA_END, DATA_START
-from app.wizard.financials import _first_month_staying, irr_monthly, npv, project
+from app.wizard.financials import (
+    _first_month_staying,
+    irr_monthly,
+    minimum_seed,
+    npv,
+    project,
+    unit_economics,
+)
 from tests.test_alternatives_research import stage
 from tests.test_idea_research import Tenants, client, headers
 
@@ -127,6 +134,86 @@ def test_no_contribution_means_no_break_even_customers():
     assert result["metrics"]["contribution_per_customer"] == -20
     assert result["metrics"]["break_even_customers"] is None
     assert "negative_contribution" in result["warnings"]
+
+
+# --- SRS E05: unit economics and minimum seed (Mendora Desk fixture, SRS 5.6) ----
+
+
+def test_mendora_unit_economics():
+    ue = unit_economics(Decimal(99), Decimal(75), Decimal(300), Decimal("0.05"))
+    assert ue["contribution"] == 24
+    assert ue["contribution_margin"] == pytest.approx(0.2424)
+    assert ue["lifetime_months"] == 20
+    assert ue["ltv"] == 480
+    assert ue["cac_payback_months"] == 12.5
+    assert ue["ltv_to_cac"] == 1.6
+    assert ue["limitations"] == []
+
+
+def test_undefined_unit_economics_are_na_not_zero():
+    zero_churn = unit_economics(Decimal(99), Decimal(75), Decimal(300), Decimal(0))
+    assert zero_churn["ltv"] is None and zero_churn["ltv_to_cac"] is None
+    assert zero_churn["lifetime_months"] is None
+    assert zero_churn["cac_payback_months"] == 12.5
+    assert "zero_churn" in zero_churn["limitations"]
+
+    zero_cac = unit_economics(Decimal(99), Decimal(75), Decimal(0), Decimal("0.05"))
+    assert zero_cac["cac_payback_months"] is None and zero_cac["ltv_to_cac"] is None
+    assert zero_cac["ltv"] == 480
+    assert "zero_cac" in zero_cac["limitations"]
+
+    free = unit_economics(Decimal(0), Decimal(75), Decimal(300), Decimal("0.05"))
+    assert free["contribution_margin"] is None
+    assert free["ltv"] is None and free["cac_payback_months"] is None
+    assert {"price_not_positive", "contribution_not_positive"} <= set(free["limitations"])
+
+
+def test_minimum_seed_uses_the_reserve_and_the_trough():
+    # B(0) = 0 and a worst balance of -671,074 (the case's 36-month total).
+    balances = [Decimal(0), Decimal(-195599), Decimal(-433002), Decimal(-671074)]
+    no_reserve = minimum_seed(balances, Decimal(0))
+    assert no_reserve["seed_required"] == 671074
+    assert no_reserve["lowest_funded_balance"] == 0
+    assert no_reserve["trough_month"] == 3
+
+    reserve = minimum_seed(balances, Decimal(50000))
+    assert reserve["seed_required"] == 721074
+    assert reserve["lowest_funded_balance"] == 50000
+
+    # An earlier, deeper trough sets the seed -- not the ending balance.
+    earlier = minimum_seed([Decimal(0), Decimal(-750000), Decimal(-671074)], Decimal(50000))
+    assert earlier["seed_required"] == 800000
+    assert earlier["trough_month"] == 1
+
+    # Never negative: enough opening cash needs no seed.
+    assert minimum_seed([Decimal(100000), Decimal(90000)], Decimal(50000))["seed_required"] == 0
+
+
+def test_projection_reports_seed_and_unit_economics():
+    # -500 a month for 36 months from 1,200 of cash, plus a planned raise
+    # that must not reduce the computed seed or count as operating income.
+    result = project(
+        inputs(
+            drivers={"starting_customers": {"value": 10}},
+            fixed_costs=[{"name": "Salaries", "category": "salaries", "monthly_amount": 1500}],
+            funding={
+                "starting_cash": 1200,
+                "planned_raise_amount": 5000,
+                "planned_raise_month": 2,
+                "minimum_reserve": 1000,
+            },
+        )
+    )
+    m = result["metrics"]
+    # B(36) = 1,200 - 36 x 500 = -16,800; seed = 1,000 - (-16,800).
+    assert m["trough_balance"] == -16800
+    assert m["trough_month"] == 36
+    assert m["seed_required"] == 17800
+    assert m["lowest_funded_balance"] == 1000
+    assert m["seed_covered_by_planned_raise"] is False
+    assert m["total_revenue"] == 36000  # the raise is not revenue
+    assert "operating_loss_remains" in result["warnings"]
+    assert result["unit_economics"]["contribution"] == 100
 
 
 def test_irr_npv_and_break_even_helpers():

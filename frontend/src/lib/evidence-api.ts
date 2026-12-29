@@ -1,0 +1,266 @@
+// EEAIM v2.0: evidence ledger, hypothesis registry and Stage 15 decision
+// dossier. Every rule (what counts as evidence, which state changes and
+// decision choices are allowed) is enforced by the server; the UI only
+// shows the server's answers and refusal reasons.
+
+import { ApiError } from "@/lib/api";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+
+/** An ApiError that also carries the server's list of reasons, e.g. a refused hypothesis transition. */
+export class RefusedError extends ApiError {
+  constructor(
+    message: string,
+    status: number,
+    detail: string | null,
+    readonly reasons: string[],
+  ) {
+    super(message, status, detail);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!response.ok) {
+    let detail: string | null = null;
+    let reasons: string[] = [];
+    try {
+      const body = await response.json();
+      if (typeof body?.detail === "string") {
+        detail = body.detail;
+      } else if (body?.detail && typeof body.detail === "object" && !Array.isArray(body.detail)) {
+        detail = typeof body.detail.detail === "string" ? body.detail.detail : null;
+        const list = body.detail.problems ?? body.detail.reasons;
+        if (Array.isArray(list)) reasons = list.map(String);
+      }
+    } catch {
+      // Not JSON -- the status alone will do.
+    }
+    throw new RefusedError(`Request failed: ${response.status}`, response.status, detail, reasons);
+  }
+  return response.status === 204 ? (undefined as T) : response.json();
+}
+
+const post = <T>(path: string, body: unknown) => request<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+// --- Evidence ledger ---------------------------------------------------------
+
+/** Origins a founder can record. Synthetic and AI origins are set only by the server. */
+export const CLIENT_ORIGINS = [
+  "direct_interview",
+  "survey",
+  "observed_behavior",
+  "transaction",
+  "operational_measurement",
+  "secondary_source",
+  "student_estimate",
+] as const;
+export type ClientOrigin = (typeof CLIENT_ORIGINS)[number];
+export type EvidenceOrigin = ClientOrigin | "synthetic_dialogue" | "ai_assumption" | "ai_derived";
+export type OriginGroup = "real" | "synthetic" | "ai" | "secondary" | "estimate";
+export type ReviewState = "unreviewed" | "reviewed" | "rejected" | "withdrawn";
+
+export type Evidence = {
+  id: string;
+  origin: EvidenceOrigin;
+  origin_group: OriginGroup;
+  review_state: ReviewState;
+  /** Reviewed and of a real origin: the only evidence that can validate a claim. */
+  qualifies: boolean;
+  statement: string;
+  source_title: string | null;
+  source_url: string | null;
+  publisher: string | null;
+  excerpt: string | null;
+  published_at: string | null;
+  accessed_at: string | null;
+  observed_at: string | null;
+  geography: string | null;
+  method: string | null;
+  sample_size: number | null;
+  persona_id: string | null;
+  derived_from_id: string | null;
+  review_note: string | null;
+  reviewed_at: string | null;
+  row_version: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type EvidenceCreate = {
+  origin: ClientOrigin;
+  statement: string;
+  source_title?: string | null;
+  source_url?: string | null;
+  observed_at?: string | null;
+  geography?: string | null;
+  method?: string | null;
+  sample_size?: number | null;
+};
+
+const base = (ventureId: string) => `/api/ventures/${ventureId}`;
+
+export const listEvidence = (ventureId: string) => request<Evidence[]>(`${base(ventureId)}/evidence`);
+export const createEvidence = (ventureId: string, body: EvidenceCreate) =>
+  post<Evidence>(`${base(ventureId)}/evidence`, body);
+export const reviewEvidence = (ventureId: string, evidenceId: string, state: "reviewed" | "rejected", note?: string) =>
+  post<Evidence>(`${base(ventureId)}/evidence/${evidenceId}/review`, { state, note: note ?? null });
+export const withdrawEvidence = (ventureId: string, evidenceId: string, note?: string) =>
+  post<Evidence>(`${base(ventureId)}/evidence/${evidenceId}/withdraw`, { note: note ?? null });
+export const linkEvidence = (
+  ventureId: string,
+  evidenceId: string,
+  hypothesisId: string,
+  polarity: Polarity,
+  rationale = "",
+) => post(`${base(ventureId)}/evidence/${evidenceId}/links`, { hypothesis_id: hypothesisId, polarity, rationale });
+/** Saves a persona-chat insight as practice evidence: always synthetic, never validating. */
+export const savePersonaEvidence = (ventureId: string, personaId: string, statement: string, excerpt?: string) =>
+  post<Evidence>(`${base(ventureId)}/personas/${personaId}/evidence`, { statement, excerpt: excerpt ?? null });
+
+// --- Hypothesis registry -------------------------------------------------------
+
+export type Polarity = "supports" | "contradicts" | "contextualizes";
+export type HypothesisState =
+  | "draft"
+  | "ready_to_test"
+  | "testing"
+  | "supported"
+  | "contradicted"
+  | "inconclusive"
+  | "stale";
+
+export type HypothesisVersion = {
+  id: string;
+  version_no: number;
+  claim: string;
+  segment: string;
+  metric: string;
+  threshold: string;
+  falsification_condition: string;
+  rationale: string;
+  materiality: "low" | "medium" | "high";
+  impact: number;
+  uncertainty: number;
+  risk_score: number;
+  revision_reason: string | null;
+  created_at: string;
+};
+
+export type LinkedEvidence = {
+  link_id: string;
+  version_no: number;
+  polarity: Polarity;
+  rationale: string;
+  evidence: Evidence;
+};
+
+export type Hypothesis = {
+  id: string;
+  key: string;
+  stage_slug: string | null;
+  state: HypothesisState;
+  current: HypothesisVersion;
+  registration_gaps: string[];
+  allowed_transitions: HypothesisState[];
+  qualifying_supports: number;
+  qualifying_contradicts: number;
+  evidence: LinkedEvidence[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type HypothesisDetail = Hypothesis & { versions: HypothesisVersion[]; history: LinkedEvidence[] };
+
+export type HypothesisFields = {
+  claim: string;
+  segment?: string;
+  metric?: string;
+  threshold?: string;
+  falsification_condition?: string;
+  rationale?: string;
+  materiality?: "low" | "medium" | "high";
+  impact?: number;
+  uncertainty?: number;
+};
+
+export const hypothesisBacklog = (ventureId: string) =>
+  request<{ basis: string; items: Hypothesis[] }>(`${base(ventureId)}/hypotheses/backlog`);
+export const getHypothesis = (ventureId: string, hypothesisId: string) =>
+  request<HypothesisDetail>(`${base(ventureId)}/hypotheses/${hypothesisId}`);
+export const createHypothesis = (ventureId: string, body: HypothesisFields) =>
+  post<HypothesisDetail>(`${base(ventureId)}/hypotheses`, body);
+export const reviseHypothesis = (ventureId: string, hypothesisId: string, body: HypothesisFields & { revision_reason: string }) =>
+  post<HypothesisDetail>(`${base(ventureId)}/hypotheses/${hypothesisId}/versions`, body);
+export const transitionHypothesis = (ventureId: string, hypothesisId: string, to: HypothesisState) =>
+  post<HypothesisDetail>(`${base(ventureId)}/hypotheses/${hypothesisId}/transition`, { to });
+
+// --- Stage 15 decision -----------------------------------------------------------
+
+export type DecisionChoice = "proceed_pilot" | "validate_further" | "pivot" | "hold" | "stop";
+export const DECISION_CHOICES: DecisionChoice[] = ["proceed_pilot", "validate_further", "pivot", "hold", "stop"];
+
+export type RoadmapItem = {
+  id?: string;
+  task: string;
+  owner: string;
+  due: string | null;
+  cost: number | null;
+  success_criterion: string;
+  depends_on: string;
+};
+
+export type DecisionAnswers = {
+  choice: DecisionChoice | null;
+  rationale: string;
+  residual_risks: string;
+  roadmap_items: RoadmapItem[];
+  evidence_ids: string[];
+  dossier_snapshot?: DecisionDossier | null;
+  dossier_hash?: string | null;
+  decided_at?: string | null;
+};
+
+export type DecisionDossier = {
+  generated_at: string;
+  stages: { slug: string; status: string }[];
+  dfv: { scores: Record<string, number>; verdict: string | null; kind: "rubric_score" } | null;
+  experiments: {
+    total: number;
+    counts: Record<"passed" | "failed" | "inconclusive" | "not_run", number>;
+    decision_signal: string;
+    critical: { id: string; title: string; outcome: string }[];
+  };
+  finance: {
+    metrics: Record<string, number | string | boolean | null>;
+    unit_economics: Record<string, unknown> | null;
+    warnings: string[];
+  } | null;
+  evidence: {
+    total: number;
+    qualifying: number;
+    by_origin_group: Partial<Record<OriginGroup, number>>;
+    by_review_state: Partial<Record<ReviewState, number>>;
+  };
+  hypotheses: {
+    total: number;
+    by_state: Partial<Record<HypothesisState, number>>;
+    backlog: { key: string; claim: string; state: HypothesisState; risk_score: number }[];
+  };
+  contradictions: { hypothesis: string; evidence_id: string; statement: string; origin: string; qualifies: boolean }[];
+  choices: Record<DecisionChoice, { available: boolean; reasons: string[] }>;
+  warnings: string[];
+};
+
+export const getDecisionDossier = (ventureId: string) => request<DecisionDossier>(`${base(ventureId)}/decision-dossier`);
+
+/** Saves Stage 15. Throws RefusedError with the server's reasons when the choice is unavailable or incomplete. */
+export const saveDecision = (ventureId: string, answers: DecisionAnswers, complete: boolean) =>
+  request<{ status: string; answers: DecisionAnswers }>(`${base(ventureId)}/stages/decision_roadmap`, {
+    method: "PUT",
+    body: JSON.stringify({ answers, complete }),
+  });

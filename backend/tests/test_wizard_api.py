@@ -120,6 +120,7 @@ async def test_list_stages_returns_fifteen_stages_not_started():
             "validation_plan",
             "financial_analysis",
             "marketing_plan",
+            "decision_roadmap",  # Stage 15, EEAIM v2.0 slice
         }
         # Stage 7 is Personas Validation; competitive position and later moved up one.
         assert [(s["number"], s["slug"]) for s in stages[5:]] == [
@@ -213,7 +214,8 @@ async def test_update_stage_rejects_unimplemented_slug():
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             response = await client.put(
-                f"/api/ventures/{venture_id}/stages/decision_roadmap",
+                # Every seeded stage is implemented now, so use an unknown slug.
+                f"/api/ventures/{venture_id}/stages/no_such_stage",
                 json={"answers": {}, "complete": False},
                 headers={"X-Dev-User-Email": user_email, "X-Dev-Organization-Slug": org_slug},
             )

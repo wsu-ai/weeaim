@@ -41,7 +41,9 @@ import { AgentRunPanel } from "@/components/agent-run-panel";
 import { AlternativesResearchPanel } from "@/components/alternatives-research-panel";
 import { BusinessModelPanel } from "@/components/business-model-panel";
 import { CompetitivePositionPanel } from "@/components/competitive-position-panel";
+import { DecisionRoadmapPanel } from "@/components/decision-roadmap-panel";
 import { DfvAssessmentPanel } from "@/components/dfv-assessment-panel";
+import { EvidenceWorkspace } from "@/components/evidence-workspace";
 import { IdeaResearchPanel } from "@/components/idea-research-panel";
 import { LearningTools } from "@/components/learning-tools";
 import { MarketEvidencePanel } from "@/components/market-evidence-panel";
@@ -96,6 +98,8 @@ const BUSINESS_MODEL = "business_model";
 const VALIDATION = "validation_plan";
 const FINANCIALS = "financial_analysis";
 const MARKETING = "marketing_plan";
+// Stage 15: its own panel owns all of its answers (choice, rationale, roadmap).
+const DECISION = "decision_roadmap";
 const RESEARCH_STAGES: string[] = [
   IDEA_DISCOVERY,
   ALTERNATIVES,
@@ -433,7 +437,7 @@ export default function VentureWizardPage() {
     liveAnswers[field.name] = formValueToAnswer(field, formValues[field.name] ?? "");
   }
   const completionOf = (stage: WizardStageStatus) =>
-    stageCompletion(stage, stage.slug === selectedSlug ? liveAnswers : stage.answers);
+    stageCompletion(stage, stage.slug === selectedSlug && stage.slug !== DECISION ? liveAnswers : stage.answers);
 
   const saveMutation = useMutation({
     mutationFn: (complete: boolean) => {
@@ -955,12 +959,22 @@ export default function VentureWizardPage() {
                     }}
                   />
                 )}
+                {selectedStage.slug === DECISION && (
+                  <DecisionRoadmapPanel
+                    key={`${ventureId}-decision`}
+                    ventureId={ventureId}
+                    savedAnswers={selectedStage.answers}
+                    status={selectedStage.status}
+                  />
+                )}
                 {actionsMutation.isError && (
                   <p className="text-destructive text-sm" role="alert">
                     {t("errorSaveFailed")}
                   </p>
                 )}
 
+                {selectedStage.slug !== DECISION && (
+                <>
                 <div className="flex flex-col gap-3">
                   {fields.map((field) => (
                     <div key={field.name} className="flex flex-col gap-1">
@@ -1089,6 +1103,8 @@ export default function VentureWizardPage() {
                     <span className="text-muted-foreground text-sm">{t("saved")}</span>
                   )}
                 </div>
+                </>
+                )}
 
                 {saveMutation.isError && (
                   <p className="text-destructive text-sm" role="alert">
@@ -1165,6 +1181,12 @@ export default function VentureWizardPage() {
                 )}
               </CardContent>
             </Card>
+          )}
+          {/* EEAIM v2.0: the evidence ledger and hypothesis registry, on every stage. */}
+          {selectedStage && (
+            <div className="mt-4">
+              <EvidenceWorkspace ventureId={ventureId} defaultOpen={selectedStage.slug === DECISION} />
+            </div>
           )}
         </section>
 

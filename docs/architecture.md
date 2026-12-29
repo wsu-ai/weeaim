@@ -533,6 +533,22 @@ The panel shows:
 - **yearly and monthly tables** (the table view)
 - **the input editor**
 
+**Seed capital and unit economics (EEAIM v2.0 SRS E05).**
+- *Seed capital.* The founder sets `funding.minimum_reserve`, the month-end cash the venture must never drop below (default 0).
+  - B(t) = starting cash + cumulative net cash, for t = 0..36. B(t) leaves out the planned raise, because the raise is the seed being sized.
+  - seed = max(0, max over t of (reserve − B(t))).
+  - The deepest point (`trough_month`) sets the seed, not the ending balance.
+  - The projection also returns `lowest_funded_balance` and `seed_covered_by_planned_raise`.
+  - It warns `operating_loss_remains` when the last 12 months are still loss-making. Funding never counts as operating income.
+- *Unit economics* (`unit_economics`):
+  - contribution = price − variable cost;
+  - margin;
+  - simple LTV = contribution ÷ churn;
+  - CAC payback = CAC ÷ contribution;
+  - LTV/CAC.
+  - A ratio that is undefined for the inputs (churn 0, CAC 0, price ≤ 0 or contribution ≤ 0) is `null`, shown as N/A, and its reason appears in `limitations`.
+- The SRS Mendora Desk fixture is in `tests/test_financials.py`.
+
 ## Stage 14 marketing plan and the venture deck
 
 Stage 13 (`marketing_plan`) was inserted after Financial Analysis; Decision
@@ -642,7 +658,9 @@ setting, the wizard shows a **translation**:
 A stage **agent** works in a loop instead of making one AI call: the model
 calls tools, the server runs them, and the model continues until it returns
 the stage's structured output. Code is in `backend/app/agents/`. Stages 1–14
-each have one; Stage 15 (Decision & Roadmap) isn't built as a stage yet.
+each have one. Stage 15 (Decision & Roadmap) is a working stage but has no
+agent on purpose: the founder writes the decision (see "Stage 15 decision and
+roadmap" below).
 
 | # | Agent | Returns | Web search |
 |---|---|---|---|
@@ -783,6 +801,49 @@ see the security model).
     document metadata.
   - **Delete permanently** (`POST .../delete-permanently`, re-authenticated)
     erases it with `app/venture_deletion.py`.
+
+## Evidence ledger and hypothesis registry (EEAIM v2.0 SRS E01/E02)
+
+Migration `b8e3f1a6c925` adds four tables. Each carries `organization_id` and has a forced RLS policy. The rules live in `app/evidence/ledger.py`; the APIs are in `app/routers/evidence.py` and `hypotheses.py`.
+
+- **`evidence_records`**
+  - Each record stores a statement and its provenance: source, observed date, geography, method, sample size.
+  - Its **origin** is fixed when the record is created. A database trigger rejects any change to it.
+  - Clients can only choose human-gathered origins: interview, survey, observed behaviour, transaction, operational measurement, published source, estimate.
+  - `synthetic_dialogue` is set only by "save persona reply as evidence", which always records the persona ID. AI origins are reserved for server code.
+  - Review state (`unreviewed`, `reviewed`, `rejected`, `withdrawn`) is stored separately from origin.
+  - Editing a reviewed record sends it back for review.
+  - Withdrawing a record keeps it on file but stops it counting.
+- **Qualifying evidence** means reviewed *and* of a real origin (interview, survey, observed behaviour, transaction, operational measurement). Synthetic, AI, published and estimated records never validate a claim.
+- **`hypotheses`** hold the stable key (`H-001`) and the state. Each revision is a new **`hypothesis_versions`** row, and a trigger rejects updates to existing rows.
+  - States: `draft` → `ready_to_test` → `testing` → `supported` / `contradicted` / `inconclusive`, plus `stale`.
+  - `ready_to_test` needs a metric, a threshold and a falsification condition.
+  - `supported` and `contradicted` each need a qualifying link of that polarity on the current version.
+  - Revising adds a version, keeps the old version and its links, and returns the hypothesis to draft.
+  - When evidence stops qualifying, any supported or contradicted verdict that rested only on it becomes `stale`.
+- **`evidence_links`** connect evidence to an exact hypothesis version, with a polarity (supports / contradicts / context).
+  - Links are append-only, so contradicting evidence can't be hidden.
+  - Composite foreign keys keep both ends in the same venture.
+- **Backlog**: ranked by impact × uncertainty (1–25), untested first. The ranking basis is returned with the list.
+
+## Stage 15 decision and roadmap (EEAIM v2.0 SRS E09, basic)
+
+`app/wizard/decision.py` builds a deterministic **dossier** at `GET /api/ventures/{id}/decision-dossier`. It contains:
+- stage statuses;
+- DFV rubric scores, labelled as rubric scores rather than probabilities;
+- Stage 12 experiment counts and critical experiments;
+- financial metrics, including seed capital;
+- evidence counts by origin and review state;
+- the hypothesis backlog and contradictions;
+- which choices are available.
+
+How decisions work:
+- **Proceed with a scoped pilot** is available only when every critical Stage 12 experiment has passed **and** at least one qualifying evidence record exists.
+- Validate further, pivot, hold and stop are always available.
+- Saving refuses an unavailable choice with 422 and the reasons.
+- Submitting (`complete`) also requires a choice and a rationale of at least 50 characters.
+- On submit, the server freezes the dossier into the answers along with its sha256 and `decided_at`. Earlier versions are kept as `wizard_response_revisions`.
+- No AI makes or finalizes the decision.
 
 ## Backend evidence pipeline (per relevant wizard stage)
 

@@ -156,6 +156,26 @@ function baseStages(): WizardStageStatus[] {
   }));
 }
 
+const OPEN = { available: true, reasons: [] };
+const DOSSIER = {
+  generated_at: "2026-12-29T00:00:00Z",
+  stages: [],
+  dfv: null,
+  experiments: { total: 0, counts: { passed: 0, failed: 0, inconclusive: 0, not_run: 0 }, decision_signal: "not_started", critical: [] },
+  finance: null,
+  evidence: { total: 0, qualifying: 0, by_origin_group: {}, by_review_state: {} },
+  hypotheses: { total: 0, by_state: {}, backlog: [] },
+  contradictions: [],
+  choices: {
+    proceed_pilot: { available: false, reasons: ["no_critical_experiments", "no_qualifying_real_evidence"] },
+    validate_further: OPEN,
+    pivot: OPEN,
+    hold: OPEN,
+    stop: OPEN,
+  },
+  warnings: [],
+};
+
 function jsonResponse(body: unknown, ok = true) {
   return { ok, status: ok ? 200 : 500, json: async () => body };
 }
@@ -266,6 +286,10 @@ beforeEach(() => {
         ];
         return jsonResponse(FAKE_ALTERNATIVES);
       }
+      // EEAIM v2.0 evidence workspace and Stage 15 dossier.
+      if (url.endsWith("/evidence")) return jsonResponse([]);
+      if (url.endsWith("/hypotheses/backlog")) return jsonResponse({ basis: "impact x uncertainty", items: [] });
+      if (url.endsWith("/decision-dossier")) return jsonResponse(DOSSIER);
       if (url.endsWith("/api/ventures/venture-1")) {
         return jsonResponse({
           id: "venture-1",
@@ -1591,5 +1615,37 @@ describe("Opening a stage from a link", () => {
     searchParams = new URLSearchParams("stage=existing_alternatives"); // locked in this fixture
     renderPage();
     expect(await screen.findByText("Stage 2: problem_definition")).toBeInTheDocument();
+  });
+});
+
+describe("Stage 15 and the evidence workspace (EEAIM v2.0)", () => {
+  function openStage15() {
+    completeStageOne();
+    const decision = stages.find((s) => s.slug === "decision_roadmap")!;
+    decision.implemented = true;
+    decision.question_schema = {
+      fields: [
+        { name: "rationale", label_en: "Rationale field", label_ko: "r", type: "text" },
+        { name: "residual_risks", label_en: "Risks field", label_ko: "r", type: "text" },
+      ],
+    };
+    searchParams = new URLSearchParams("stage=decision_roadmap");
+    renderPage();
+  }
+
+  it("shows the decision panel instead of the generic form and mentor button", async () => {
+    openStage15();
+    expect(await screen.findByText("Stage 15: decision_roadmap")).toBeInTheDocument();
+    expect(await screen.findByTestId("decision-choices")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Rationale field")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: messages.Wizard.markComplete })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: messages.Wizard.getFeedback })).not.toBeInTheDocument();
+  });
+
+  it("shows the evidence workspace, open on Stage 15", async () => {
+    openStage15();
+    const workspace = await screen.findByTestId("evidence-workspace");
+    expect(workspace).toHaveAttribute("open");
+    expect(await screen.findByText(messages.Evidence.noEvidence)).toBeInTheDocument();
   });
 });

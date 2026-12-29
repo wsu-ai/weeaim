@@ -27,6 +27,12 @@ break-even customers (monthly fixed + flat operating costs / contribution
 per customer); payback month (first month from which cumulative net cash
 stays >= 0); funding needed (deepest cash shortfall); NPV and IRR of the
 monthly net cash flows (a project IRR: no exit or terminal value).
+
+Seed capital (SRS E05): B(t) = starting cash + cumulative net cash for
+t = 0..36, excluding the planned raise; seed = max(0, max_t(reserve - B(t))).
+Unit economics (SRS 5.5): contribution = price - variable cost, margin,
+simple LTV = contribution / churn, CAC payback = CAC / contribution and
+LTV/CAC -- each None (N/A) when undefined, with the reason listed.
 """
 
 import math
@@ -83,6 +89,60 @@ def irr_monthly(flows: list[Decimal]) -> Decimal | None:
         else:
             high = mid
     return (low + high) / 2
+
+
+def unit_economics(price: Decimal, variable_cost: Decimal, cac: Decimal, churn: Decimal) -> dict:
+    """SRS 5.5 unit economics per customer-month. A ratio that is undefined
+    for these inputs is None (shown as N/A) and its reason is listed in
+    "limitations" -- never a division by zero or a misleading 0."""
+    limitations: list[str] = []
+    contribution = price - variable_cost
+    margin = None
+    if price > 0:
+        margin = contribution / price
+    else:
+        limitations.append("price_not_positive")
+    if contribution <= 0:
+        limitations.append("contribution_not_positive")
+    if churn <= 0:
+        limitations.append("zero_churn")
+    if cac <= 0:
+        limitations.append("zero_cac")
+
+    lifetime = ONE / churn if churn > 0 else None
+    ltv = contribution / churn if churn > 0 and contribution > 0 else None
+    payback = cac / contribution if cac > 0 and contribution > 0 else None
+    ltv_to_cac = ltv / cac if ltv is not None and cac > 0 else None
+    return {
+        "contribution": _money(contribution),
+        "contribution_margin": _ratio(margin) if margin is not None else None,
+        "lifetime_months": _ratio(lifetime, "0.1") if lifetime is not None else None,
+        "ltv": _money(ltv) if ltv is not None else None,
+        "cac_payback_months": _ratio(payback, "0.1") if payback is not None else None,
+        "ltv_to_cac": _ratio(ltv_to_cac, "0.01") if ltv_to_cac is not None else None,
+        "limitations": limitations,
+    }
+
+
+def minimum_seed(pre_seed_balances: list[Decimal], reserve: Decimal) -> dict:
+    """SRS 5.5 minimum up-front seed: S = max(0, max over t of R - B(t)).
+
+    pre_seed_balances is B(0..n): B(0) is opening cash, later entries add the
+    cumulative pre-seed movement (operating flow plus committed financing,
+    excluding the seed itself). The deepest point (the trough) sets the seed,
+    not the ending balance.
+    """
+    shortfalls = [reserve - balance for balance in pre_seed_balances]
+    seed = max(max(shortfalls), ZERO)
+    trough = min(pre_seed_balances)
+    trough_month = pre_seed_balances.index(trough)
+    return {
+        "seed_required": _money(seed),
+        "reserve": _money(reserve),
+        "trough_month": trough_month,
+        "trough_balance": _money(trough),
+        "lowest_funded_balance": _money(trough + seed),
+    }
 
 
 def _first_month_staying(values: list[Decimal], ok) -> int | None:
@@ -187,6 +247,12 @@ def _project(inputs: FinancialInputs) -> dict:
     else:
         break_even_customers = None
 
+    # Seed capital (SRS E05): the planned raise is the seed being sized, so it
+    # is excluded from B(t); B(0) is the opening cash.
+    starting_cash = _d(inputs.funding.starting_cash)
+    pre_seed = [starting_cash] + [starting_cash + c for c in cumulative_by_month]
+    seed = minimum_seed(pre_seed, _d(inputs.funding.minimum_reserve))
+
     monthly_discount = (ONE + _d(inputs.discount_rate_annual)) ** (ONE / 12) - ONE
     irr = irr_monthly(net_by_month)
     irr_annual = (ONE + irr) ** 12 - ONE if irr is not None else None
@@ -211,6 +277,8 @@ def _project(inputs: FinancialInputs) -> dict:
         "irr_monthly": _ratio(irr, "0.000001") if irr is not None else None,
         "irr_annual": _ratio(irr_annual, "0.0001") if irr_annual is not None else None,
         "closing_cash": _money(cash_by_month[-1]),
+        **seed,
+        "seed_covered_by_planned_raise": raise_amount >= _d(seed["seed_required"]),
     }
 
     yearly = []
@@ -239,5 +307,15 @@ def _project(inputs: FinancialInputs) -> dict:
         warnings.append("zero_amount_rows")
     if churn == 0:
         warnings.append("zero_churn")
+    # Financing never creates operating profit: say so when the venture is
+    # still losing money at the end of the horizon, however it is funded.
+    if sum(net_by_month[-12:], ZERO) < 0:
+        warnings.append("operating_loss_remains")
 
-    return {"months": months, "yearly": yearly, "metrics": metrics, "warnings": warnings}
+    return {
+        "months": months,
+        "yearly": yearly,
+        "metrics": metrics,
+        "unit_economics": unit_economics(price, variable_per_customer, cac, churn),
+        "warnings": warnings,
+    }

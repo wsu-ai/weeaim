@@ -21,6 +21,7 @@ import {
   type OperatingCostCategory,
   type Projection,
   type RevenueDriverName,
+  type UnitEconomics,
 } from "@/lib/api";
 import { authErrorMessage } from "@/lib/auth-errors";
 
@@ -62,6 +63,7 @@ export function inputProblems(inputs: FinancialInputs): boolean {
     ...inputs.one_time_costs.map((c) => c.amount),
     inputs.funding.starting_cash,
     inputs.funding.planned_raise_amount,
+    inputs.funding.minimum_reserve ?? 0,
   ];
   const rates = [
     ...[...RATE_DRIVERS].map((name) => inputs.revenue_drivers[name].value),
@@ -215,6 +217,41 @@ export function FinancialAnalysisPanel({
   );
 }
 
+/** SRS 5.5 unit economics from the server; undefined ratios show as N/A, never 0. */
+function UnitEconomicsView({ ue, money }: { ue: UnitEconomics; money: (value: number) => string }) {
+  const t = useTranslations("FinancialAnalysis");
+  const format = useFormatter();
+  const na = t("notApplicable");
+  const items = [
+    { key: "contribution", value: money(ue.contribution) },
+    {
+      key: "margin",
+      value: ue.contribution_margin === null ? na : format.number(ue.contribution_margin, { style: "percent", maximumFractionDigits: 2 }),
+    },
+    { key: "ltv", value: ue.ltv === null ? na : money(ue.ltv) },
+    { key: "payback", value: ue.cac_payback_months === null ? na : t("unit.months", { months: ue.cac_payback_months }) },
+    { key: "ltvToCac", value: ue.ltv_to_cac === null ? na : `${format.number(ue.ltv_to_cac, { maximumFractionDigits: 2 })}×` },
+  ];
+  return (
+    <div className="flex flex-col gap-2 rounded-md border bg-white p-3" data-testid="unit-economics">
+      <h4 className="text-sm font-semibold">{t("unit.title")}</h4>
+      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+        {items.map((item) => (
+          <div key={item.key}>
+            <dt className="text-muted-foreground text-xs">{t(`unit.${item.key}`)}</dt>
+            <dd className="font-semibold tabular-nums">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {ue.limitations.length > 0 && (
+        <p className="text-muted-foreground text-xs">
+          {ue.limitations.map((code) => t(`unit.limitations.${code}`)).join(" ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function ProjectionView({ projection, inputs }: { projection: Projection; inputs: FinancialInputs }) {
   const t = useTranslations("FinancialAnalysis");
   const format = useFormatter();
@@ -252,6 +289,20 @@ function ProjectionView({ projection, inputs }: { projection: Projection; inputs
       value: money(m.funding_needed),
       detail: m.funding_needed > 0 ? t("kpis.fundingLow", { month: m.lowest_cash_month }) : undefined,
     },
+    ...(m.seed_required === undefined
+      ? []
+      : [
+          {
+            key: "seed",
+            label: t("kpis.seedRequired"),
+            value: money(m.seed_required),
+            detail: t("kpis.seedDetail", {
+              reserve: money(m.reserve ?? 0),
+              month: m.trough_month ?? 0,
+            }),
+            alert: m.seed_covered_by_planned_raise === false && m.seed_required > 0,
+          },
+        ]),
     {
       key: "irr",
       label: t("kpis.irr"),
@@ -300,6 +351,8 @@ function ProjectionView({ projection, inputs }: { projection: Projection; inputs
           </div>
         ))}
       </div>
+
+      {projection.unit_economics && <UnitEconomicsView ue={projection.unit_economics} money={money} />}
 
       <div className="flex flex-col gap-4 rounded-md border bg-white p-3">
         <h4 className="text-sm font-semibold">{t("chartsTitle")}</h4>
@@ -580,6 +633,8 @@ function InputsEditor({
             }
           />
         </div>
+        <LabelledNumber id="minimum-reserve" label={t("minimumReserve")} value={inputs.funding.minimum_reserve ?? 0} disabled={readOnly}
+          onChange={(v) => update((c) => (c.funding.minimum_reserve = v))} />
         <LabelledNumber id="tax-rate" label={t("taxRate")} value={inputs.tax_rate} percent disabled={readOnly}
           onChange={(v) => update((c) => (c.tax_rate = v))} />
         <LabelledNumber id="discount-rate" label={t("discountRate")} value={inputs.discount_rate_annual} percent disabled={readOnly}
