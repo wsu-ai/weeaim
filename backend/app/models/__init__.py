@@ -4,6 +4,7 @@ from app.models.agent import AgentRun, AgentRunStep
 from app.models.ai_run import AIRun
 from app.models.asset import VentureAsset
 from app.models.audit import AuditLog
+from app.models.cohort import Cohort, CohortMember, FacultyFeedback
 from app.models.document import Document, DocumentChunk
 from app.models.evidence import EvidenceItem, EvidenceLink, EvidenceRecord
 from app.models.external_source import ExternalSource
@@ -60,4 +61,7 @@ __all__ = [
     "ExternalSource",
     "OrganizationTokenLimits",
     "AuditLog",
+    "Cohort",
+    "CohortMember",
+    "FacultyFeedback",
 ]

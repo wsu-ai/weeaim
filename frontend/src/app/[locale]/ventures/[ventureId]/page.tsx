@@ -46,6 +46,7 @@ import { DfvAssessmentPanel } from "@/components/dfv-assessment-panel";
 import { DfvRubricPanel } from "@/components/dfv-rubric-panel";
 import { ExperimentRegistryPanel } from "@/components/experiment-registry-panel";
 import { EvidenceWorkspace } from "@/components/evidence-workspace";
+import { FacultyPanel, ReadOnlyBanner } from "@/components/faculty-panel";
 import { IdeaResearchPanel } from "@/components/idea-research-panel";
 import { LearningTools } from "@/components/learning-tools";
 import { MarketEvidencePanel } from "@/components/market-evidence-panel";
@@ -680,6 +681,9 @@ export default function VentureWizardPage() {
         </aside>
 
         <section className="min-w-0 flex-1">
+          <div className="mb-3">
+            <ReadOnlyBanner ventureId={ventureId} />
+          </div>
           {!selectedStage ? (
             <p className="text-muted-foreground">{t("noStageSelected")}</p>
           ) : (
@@ -1207,7 +1211,12 @@ export default function VentureWizardPage() {
               </CardContent>
             </Card>
           )}
-          {/* EEAIM v2.0: the evidence ledger and hypothesis registry, on every stage. */}
+          {/* EEAIM v2.0: faculty feedback and the cohort, then the evidence workspace. */}
+          {selectedStage && (
+            <div className="mt-4">
+              <FacultyPanel ventureId={ventureId} stageSlug={selectedStage.slug} />
+            </div>
+          )}
           {selectedStage && (
             <div className="mt-4">
               <EvidenceWorkspace ventureId={ventureId} defaultOpen={selectedStage.slug === DECISION} />

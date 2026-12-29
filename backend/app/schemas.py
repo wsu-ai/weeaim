@@ -20,6 +20,8 @@ class VentureRead(BaseModel):
     status: str
     current_wizard_stage: str
     created_at: datetime
+    # The cohort (course/term) the venture belongs to, if any (SRS E11).
+    cohort_id: uuid.UUID | None = None
 
 
 class VentureSummary(VentureRead):

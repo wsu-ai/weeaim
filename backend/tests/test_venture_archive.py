@@ -273,8 +273,9 @@ async def test_only_the_creator_or_an_org_admin_manages_the_archive(world, provi
         other_list = (await c.get("/api/ventures/archived", headers=org.headers(other))).json()
         admin_list = (await c.get("/api/ventures/archived", headers=org.headers(admin))).json()
 
-    assert other_archive.status_code == 403
-    assert other_actions == [403, 403, 403]
+    # Since cohorts/team isolation (SRS E11-01), another member can't even see it.
+    assert other_archive.status_code == 404
+    assert other_actions == [404, 404, 404]
     assert other_list == []
     assert [v["id"] for v in admin_list] == [venture_id]
 

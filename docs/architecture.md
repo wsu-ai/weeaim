@@ -885,6 +885,21 @@ Triggers reject UPDATE on versions, observations and assessments.
 - Human re-ratings require a reason (CHECK constraint). "Import AI ratings" copies the Stage 9 AI assessment in as unsupported `ai` rows.
 - The Stage 15 dossier shows the rubric score and coverage once assessments exist.
 
+## Cohorts, team isolation and faculty review (EEAIM v2.0 SRS E11-01)
+
+Migration `e6a1b3d8f402` adds `cohorts`, `cohort_members` (role `faculty` or `student`), `faculty_feedback` and `ventures.cohort_id`.
+- An organization is the institution. A cohort is a course or term inside it. A cohort role is separate from the organization role and from venture membership.
+- **Access** (`app/access.py`): org owners and admins see everything; students see only ventures they own or are members of; cohort faculty read their cohorts' ventures read-only. Details are in `docs/security-model.md`.
+- `routers/cohorts.py`:
+  - admins create cohorts and add or remove existing members;
+  - `PUT /api/ventures/{id}/cohort` attaches a venture to a cohort its owner studies in (admins: any cohort).
+- `routers/faculty.py`:
+  - `GET /api/faculty/queue` lists the faculty member's cohort ventures, submitted Stage 15 decisions first;
+  - `GET/POST /api/ventures/{id}/feedback`: faculty (and admins) write, the team reads, append-only;
+  - `GET /api/ventures/{id}/my-access` tells the UI whether to show the read-only banner.
+- Pages: `/cohorts` (management) and `/review` (queue). The venture page has a read-only banner, a feedback panel and a cohort picker.
+- Not built yet: faculty approval of decisions, gate exceptions and faculty DFV re-scoring.
+
 ## Stage 15 decision and roadmap (EEAIM v2.0 SRS E09, basic)
 
 `app/wizard/decision.py` builds a deterministic **dossier** at `GET /api/ventures/{id}/decision-dossier`. It contains:

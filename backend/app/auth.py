@@ -15,6 +15,9 @@ from app.sessions import SESSION_COOKIE, read_session_token
 class AuthContext:
     user_id: uuid.UUID
     organization_id: uuid.UUID
+    # The HTTP method of the request, so venture access can refuse writes by
+    # read-only (faculty) viewers in one place (app/access.py).
+    method: str = "GET"
 
 
 async def find_membership(
@@ -60,7 +63,7 @@ async def get_auth_context(
         # membership ends access immediately, without waiting for expiry.
         if user is None or user.account_status != "active" or membership is None:
             raise HTTPException(status_code=401, detail="Session is no longer valid")
-        return AuthContext(user_id=claims.user_id, organization_id=claims.organization_id)
+        return AuthContext(user_id=claims.user_id, organization_id=claims.organization_id, method=request.method)
 
     if settings.is_production:
         raise HTTPException(status_code=401, detail="Not signed in")
@@ -82,4 +85,4 @@ async def get_auth_context(
     if await find_membership(session, user.id, organization.id) is None:
         raise HTTPException(status_code=401, detail="User is not a member of this organization")
 
-    return AuthContext(user_id=user.id, organization_id=organization.id)
+    return AuthContext(user_id=user.id, organization_id=organization.id, method=request.method)

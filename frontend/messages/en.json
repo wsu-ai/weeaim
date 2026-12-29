@@ -49,7 +49,9 @@
     "admin": "Admin",
     "myVentures": "My ventures",
     "settings": "Settings",
-    "myAgents": "My AI Agents"
+    "myAgents": "My AI Agents",
+    "cohorts": "Cohorts",
+    "review": "Review"
   },
   "IdeaIntake": {
     "title": "Validate your venture idea",
@@ -2123,5 +2125,51 @@
       "unit_economics": "Unit economics",
       "defensibility": "Defensibility"
     }
+  },
+  "Cohorts": {
+    "title": "Cohorts",
+    "introAdmin": "Create a cohort for each course or term, then add existing members of your organization as faculty or students. Students see only their own team's ventures; faculty see the ventures in cohorts they teach, read-only.",
+    "introMember": "The cohorts you belong to.",
+    "name": "Cohort name",
+    "term": "Term",
+    "create": "Create cohort",
+    "none": "No cohorts yet.",
+    "loadFailed": "Couldn't load cohorts. Please try again.",
+    "roles": {
+      "faculty": "Faculty",
+      "student": "Student"
+    },
+    "memberEmail": "Member's email",
+    "role": "Role",
+    "addMember": "Add to cohort",
+    "remove": "Remove",
+    "notMember": "That email isn't a member of this organization yet — approve their sign-up first.",
+    "alreadyIn": "They're already in this cohort.",
+    "saveFailed": "Couldn't save. Please try again."
+  },
+  "Review": {
+    "title": "Review queue",
+    "intro": "Ventures in the cohorts you teach. Submitted decisions come first. You can read everything and leave written feedback; you can't edit a team's work.",
+    "loadFailed": "Couldn't load the review queue. Please try again.",
+    "noCohorts": "You aren't teaching any cohort yet.",
+    "noVentures": "No ventures have been added to your cohorts yet.",
+    "decisionSubmitted": "Decision submitted: {choice}",
+    "progress": "{done}/{total} stages",
+    "lastActivity": "active {date}",
+    "lastFeedback": "your last feedback {date}",
+    "noFeedbackYet": "no feedback yet"
+  },
+  "Faculty": {
+    "readOnly": "You're viewing this venture as faculty: read-only. You can leave written feedback below.",
+    "title": "Faculty feedback",
+    "cohort": "Cohort",
+    "noCohort": "Not in a cohort",
+    "cohortFailed": "Couldn't change the cohort.",
+    "none": "No feedback yet.",
+    "onStage": "on {stage}",
+    "write": "Your feedback for the team",
+    "aboutThisStage": "About this stage",
+    "send": "Send feedback",
+    "sendFailed": "Couldn't send the feedback. Please try again."
   }
 }

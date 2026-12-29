@@ -12,11 +12,13 @@ from app.routers import (
     admin,
     agents,
     auth,
+    cohorts,
     dfv,
     documents,
     evidence,
     experiments,
     external_sources,
+    faculty,
     hypotheses,
     learning,
     respondents,
@@ -107,6 +109,8 @@ app.include_router(risks.router)
 app.include_router(respondents.router)
 app.include_router(experiments.router)
 app.include_router(dfv.router)
+app.include_router(cohorts.router)
+app.include_router(faculty.router)
 
 
 @app.get("/health")
