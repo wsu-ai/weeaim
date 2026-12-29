@@ -1795,7 +1795,30 @@
       "missing": "먼저 {field}을(를) 입력하세요.",
       "transition_not_allowed": "현재 상태에서는 할 수 없는 단계입니다.",
       "no_qualifying_supporting_evidence": "이를 뒷받침하는, 실제 고객에게서 얻은 검토 완료 증거를 연결하세요 (페르소나 대화나 AI 초안 제외).",
-      "no_qualifying_contradicting_evidence": "이를 반박하는, 실제 고객에게서 얻은 검토 완료 증거를 연결하세요."
+      "no_qualifying_contradicting_evidence": "이를 반박하는, 실제 고객에게서 얻은 검토 완료 증거를 연결하세요.",
+      "interview_needs_respondent": "먼저 이 인터뷰를 응답자에 연결하세요.",
+      "respondent_not_eligible": "응답자가 적격으로 표시되어 있지 않습니다.",
+      "interview_needs_active_consent": "응답자의 유효한 동의를 연결하세요."
+    },
+    "respondent": "응답자",
+    "noRespondent": "응답자 없음",
+    "consent": "동의",
+    "noConsent": "동의 없음",
+    "interviewRule": "인터뷰는 적격 응답자의 유효한 동의가 연결되어야만 검증 증거로 인정됩니다.",
+    "stageLabel": "단계",
+    "noStage": "단계 없음",
+    "stages": {
+      "problem_definition": "문제 정의",
+      "customer_definition": "고객 정의",
+      "existing_alternatives": "기존 대안",
+      "value_proposition": "가치 제안",
+      "market_evidence": "시장 증거",
+      "competitive_position": "경쟁 포지션",
+      "mvp": "MVP",
+      "business_model": "비즈니스 모델",
+      "validation_plan": "검증 계획",
+      "financial_analysis": "재무 분석",
+      "marketing_plan": "마케팅 계획"
     }
   },
   "Decision": {
@@ -1841,7 +1864,8 @@
       "critical_experiments_not_passed": "12단계의 핵심 실험이 모두 통과하지는 않았습니다.",
       "no_qualifying_real_evidence": "실제 고객에게서 얻은 검토 완료 증거가 아직 없습니다 (페르소나 대화와 AI 초안은 제외).",
       "choice_required": "결정을 선택하세요.",
-      "rationale_too_short": "결정 이유를 50자 이상 적어 주세요."
+      "rationale_too_short": "결정 이유를 50자 이상 적어 주세요.",
+      "critical_risk_unresolved": "위험 등록부에 해결되지 않은 치명적 위험이 있습니다."
     },
     "dossier": {
       "stages": "완료한 단계",
@@ -1853,7 +1877,8 @@
       "notRun": "{n}개 미실시",
       "evidence": "검증 증거",
       "qualifyingOf": "{total}개 중 {qualifying}개",
-      "seed": "최소 시드 자금"
+      "seed": "최소 시드 자금",
+      "gates": "증거 게이트 (정책 {version})"
     },
     "warnings": {
       "operating_loss_remains": "3년 차에도 적자입니다. 손실을 자금으로 메운다고 지속 가능해지지는 않습니다.",
@@ -1861,6 +1886,120 @@
       "contradicting_evidence": "가설을 반박하는 증거가 있습니다. 결정 이유에 반영하세요.",
       "stale_hypotheses": "근거 증거가 바뀌어 재확인이 필요한 가설이 있습니다."
     },
-    "contradictions": "반박 증거"
+    "contradictions": "반박 증거",
+    "blockingRisks": "실제 파일럿을 막는 치명적 위험"
+  },
+  "Gates": {
+    "title": "증거 게이트",
+    "intro": "검토를 마친 실제 증거로 계산합니다 (정책 {version}). 단계를 완료한다고 게이트를 통과하지는 않습니다.",
+    "states": {
+      "passed": "통과",
+      "not_ready": "준비 안 됨",
+      "blocked": "차단됨"
+    },
+    "names": {
+      "problem_segment": "문제와 고객군",
+      "demand": "수요",
+      "mvp_safety": "MVP 안전",
+      "model_experiments": "모델과 실험",
+      "financial_market": "재무와 시장",
+      "decision": "결정"
+    },
+    "allMet": "모든 조건을 충족했습니다.",
+    "facultyNotConfigured": "교수 검토가 아직 설정되지 않아, 교수가 검토한 게이트는 없습니다.",
+    "reasons": {
+      "no_registered_problem_hypothesis": "검증 가능한 문제 가설을 등록하세요 (2단계).",
+      "no_registered_customer_hypothesis": "검증 가능한 고객 가설을 등록하세요 (3단계).",
+      "no_supported_problem_or_customer_claim": "실제 사람에게서 얻은 검토 완료 증거로 문제 또는 고객 주장을 뒷받침하세요.",
+      "no_real_demand_evidence": "실제 수요 증거(인터뷰, 설문, 관찰된 행동, 결제)로 가치 제안 주장을 뒷받침하세요. 페르소나 대화와 공개 자료는 인정되지 않습니다.",
+      "no_mvp_build_plan": "MVP를 어떻게 만들지 적어 주세요 (10단계).",
+      "no_mvp_test_plan": "MVP를 어떻게 테스트할지 적어 주세요 (10단계).",
+      "critical_risk_unresolved": "위험 등록부에 해결되지 않은 치명적 위험이 있습니다.",
+      "no_experiments": "검증 실험을 계획하세요 (12단계).",
+      "critical_experiments_not_run": "모든 핵심 실험을 실행하고 결과를 기록하세요.",
+      "critical_experiment_failed": "핵심 실험이 실패했습니다.",
+      "unresolved_contradictions": "지지된 가설에 반박하는 검토 완료 증거가 있습니다. 다시 검토하거나 수정하세요.",
+      "no_projection": "재무 예측을 완성하세요 (13단계).",
+      "seed_not_covered": "계획한 투자 유치 금액이 최소 시드 자금에 못 미칩니다.",
+      "no_marketing_plan": "마케팅 계획을 만드세요 (14단계).",
+      "marketing_budget_over_projection": "마케팅 예산이 재무 예측보다 큽니다. 둘을 맞추세요.",
+      "no_submitted_decision": "15단계 결정을 제출하세요.",
+      "gate_not_passed": "{gate}을(를) 아직 통과하지 못했습니다."
+    }
+  },
+  "Respondents": {
+    "title": "응답자와 동의",
+    "privacy": "응답자는 코드로만 기록합니다. 이름, 전화번호, 이메일 등 개인을 식별할 수 있는 정보는 입력하지 마세요.",
+    "segment": "고객군",
+    "eligibility": "적격 여부",
+    "eligibilityValues": {
+      "eligible": "적격",
+      "unknown": "미확인",
+      "ineligible": "부적격"
+    },
+    "add": "응답자 추가",
+    "none": "아직 응답자가 없습니다.",
+    "consentActive": "동의",
+    "consentWithdrawn": "철회됨",
+    "withdraw": "동의 철회",
+    "confirmWithdrawTitle": "동의 철회 확인",
+    "confirmWithdraw": "이 동의를 철회할까요? 이 동의에 근거한 인터뷰는 모두 더 이상 인정되지 않습니다.",
+    "confirmWithdrawYes": "예, 철회합니다",
+    "cancel": "취소",
+    "consentPurpose": "동의 목적",
+    "instrumentVersion": "질문지 버전",
+    "recordConsent": "동의 기록",
+    "saveFailed": "저장하지 못했습니다. 다시 시도해 주세요."
+  },
+  "Risks": {
+    "title": "위험 등록부",
+    "rule": "아직 열려 있거나 수용만 된 치명적 위험은 실제 파일럿을 막습니다. 실제 완화 조치로 잔여 심각도를 낮춰야 해제됩니다.",
+    "none": "아직 기록된 위험이 없습니다.",
+    "residual": "잔여",
+    "blocking": "실제 파일럿 차단",
+    "mitigationLabel": "완화 조치",
+    "edit": "수정",
+    "add": "위험 추가",
+    "save": "위험 저장",
+    "saveFailed": "저장하지 못했습니다. 다른 곳에서 변경되었을 수 있으니 새로고침 후 다시 시도하세요.",
+    "mitigationRequired": "위험을 완화됨 또는 종료로 표시하기 전에 완화 조치를 적어 주세요.",
+    "fields": {
+      "title": "위험",
+      "lens": "5P 관점",
+      "category": "분류",
+      "severity": "심각도",
+      "residual_severity": "잔여 심각도",
+      "status": "상태",
+      "mitigation": "완화 조치",
+      "stakeholder": "영향받는 이해관계자",
+      "owner": "담당자"
+    },
+    "lenses": {
+      "purpose": "목적",
+      "people": "사람",
+      "profit": "수익",
+      "planet": "환경",
+      "partnerships": "파트너십"
+    },
+    "categories": {
+      "privacy": "개인정보",
+      "safety": "안전",
+      "discrimination": "차별",
+      "financial": "재무 노출",
+      "partner": "파트너 책임",
+      "other": "기타"
+    },
+    "severities": {
+      "low": "낮음",
+      "medium": "중간",
+      "high": "높음",
+      "critical": "치명적"
+    },
+    "statuses": {
+      "open": "열림",
+      "mitigated": "완화됨",
+      "accepted": "수용됨",
+      "closed": "종료"
+    }
   }
 }

@@ -95,6 +95,10 @@ class EvidenceRecord(Base, UUIDPKMixin, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("evidence_records.id"), nullable=True
     )
     persona_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # The pseudonymous respondent and consent an interview rests on (E03).
+    # FKs (same venture; consent of that respondent) are in migration c2d9e6f1a734.
+    respondent_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
+    consent_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

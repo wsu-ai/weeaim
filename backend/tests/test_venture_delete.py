@@ -31,6 +31,9 @@ from app.models import (
     HypothesisVersion,
     IdeaVersion,
     Organization,
+    Consent,
+    Respondent,
+    Risk,
     OrganizationMember,
     User,
     Venture,
@@ -60,6 +63,9 @@ CHILD_MODELS = (
     Hypothesis,
     HypothesisVersion,
     EvidenceLink,
+    Risk,
+    Respondent,
+    Consent,
 )
 
 
@@ -115,7 +121,7 @@ class World:
             async with async_session() as session:
                 await set_current_organization(session, org.id)
                 ventures = select(Venture.id).where(Venture.organization_id == org.id)
-                for model in (EvidenceLink, HypothesisVersion, Hypothesis, EvidenceRecord,
+                for model in (EvidenceLink, HypothesisVersion, Hypothesis, EvidenceRecord, Consent, Respondent, Risk,
                               DocumentChunk, Document, EvidenceItem, WizardResponseRevision,
                               WizardResponse, IdeaVersion, VentureMember, AIRun):
                     await session.execute(delete(model).where(model.venture_id.in_(ventures)))
@@ -174,6 +180,17 @@ async def build_full_venture(c: AsyncClient, org: Org, email: str) -> uuid.UUID:
         headers=h,
     )
     assert linked.status_code == 201
+    # Risk register and a consented respondent (EEAIM v2.0 slice 2).
+    risk = await c.post(
+        f"{base}/risks",
+        json={"title": "Allergens", "lens": "people", "category": "safety", "severity": "high", "residual_severity": "high"},
+        headers=h,
+    )
+    respondent = await c.post(f"{base}/respondents", json={"eligibility": "eligible"}, headers=h)
+    consent = await c.post(
+        f"{base}/respondents/{respondent.json()['id']}/consents", json={"purpose": "Interview"}, headers=h
+    )
+    assert risk.status_code == respondent.status_code == consent.status_code == 201
 
     async with async_session() as session:
         await set_current_organization(session, org.id)

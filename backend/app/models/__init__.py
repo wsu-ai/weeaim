@@ -8,6 +8,7 @@ from app.models.document import Document, DocumentChunk
 from app.models.evidence import EvidenceItem, EvidenceLink, EvidenceRecord
 from app.models.external_source import ExternalSource
 from app.models.hypothesis import Hypothesis, HypothesisVersion
+from app.models.validation import Consent, Respondent, Risk
 from app.models.organization import Organization, OrganizationMember
 from app.models.persona import PersonaMessage
 from app.models.tokens import OrganizationTokenLimits, TokenUsage
@@ -35,6 +36,9 @@ __all__ = [
     "EvidenceLink",
     "Hypothesis",
     "HypothesisVersion",
+    "Risk",
+    "Respondent",
+    "Consent",
     "AIRun",
     "VentureAsset",
     "PersonaMessage",

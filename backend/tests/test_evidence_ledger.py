@@ -12,7 +12,17 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.exc import DBAPIError
 
 from app.db import async_session
-from app.models import AuditLog, EvidenceLink, EvidenceRecord, Hypothesis, HypothesisVersion, Organization
+from app.models import (
+    AuditLog,
+    Consent,
+    EvidenceLink,
+    EvidenceRecord,
+    Hypothesis,
+    HypothesisVersion,
+    Organization,
+    Respondent,
+    Risk,
+)
 from app.tenancy import set_current_organization
 from tests.test_idea_research import Tenants, client, headers
 from tests.test_personas import LANDLORD, save_personas
@@ -26,7 +36,7 @@ class LedgerTenants(Tenants):
             async with async_session() as session:
                 org = (await session.execute(select(Organization).where(Organization.slug == org_slug))).scalar_one()
                 await set_current_organization(session, org.id)
-                for model in (EvidenceLink, HypothesisVersion, Hypothesis, EvidenceRecord):
+                for model in (EvidenceLink, HypothesisVersion, Hypothesis, EvidenceRecord, Consent, Respondent, Risk):
                     await session.execute(delete(model).where(model.organization_id == org.id))
                 await session.commit()
         await super().cleanup()
@@ -53,8 +63,29 @@ INTERVIEW = {
 }
 
 
-async def add_evidence(c, venture_id, h, **overrides) -> dict:
-    response = await c.post(evidence_url(venture_id), json={**INTERVIEW, **overrides}, headers=h)
+async def consented_respondent(c, venture_id, h) -> tuple[str, str]:
+    """An eligible respondent with an active consent: (respondent_id, consent_id)."""
+    respondent = (
+        await c.post(f"/api/ventures/{venture_id}/respondents", json={"eligibility": "eligible"}, headers=h)
+    ).json()
+    consent = (
+        await c.post(
+            f"/api/ventures/{venture_id}/respondents/{respondent['id']}/consents",
+            json={"purpose": "Customer discovery interview", "scope": "Notes for venture research"},
+            headers=h,
+        )
+    ).json()
+    return respondent["id"], consent["id"]
+
+
+async def add_evidence(c, venture_id, h, consented: bool = True, **overrides) -> dict:
+    """Adds evidence (an interview by default). Since slice 2, an interview can
+    only be reviewed with a consented respondent, so one is attached unless
+    consented=False or the caller passes its own."""
+    body = {**INTERVIEW, **overrides}
+    if consented and body["origin"] == "direct_interview" and "respondent_id" not in body:
+        body["respondent_id"], body["consent_id"] = await consented_respondent(c, venture_id, h)
+    response = await c.post(evidence_url(venture_id), json=body, headers=h)
     assert response.status_code == 201, response.text
     return response.json()
 

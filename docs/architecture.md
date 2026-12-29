@@ -826,6 +826,38 @@ Migration `b8e3f1a6c925` adds four tables. Each carries `organization_id` and ha
   - Composite foreign keys keep both ends in the same venture.
 - **Backlog**: ranked by impact × uncertainty (1–25), untested first. The ranking basis is returned with the list.
 
+## Evidence gates, risk register and consented interviews (EEAIM v2.0 SRS E04, E10-01, E03)
+
+Migration `c2d9e6f1a734` adds `risks`, `respondents` and `consents`, all under forced RLS, plus `evidence_records.respondent_id` and `consent_id`.
+
+**Respondents and consent** (`app/evidence/respondents.py`, `routers/respondents.py`):
+- Respondents are **pseudonymous**: a server-assigned code (`R-001`), segment, recruitment channel and eligibility. No name or contact fields exist, and extra fields are rejected.
+- A consent row records purpose, scope and question-guide version. A trigger allows only one change: setting `withdrawn_at` and `withdrawal_note` once.
+- An interview (`direct_interview`) can be marked **reviewed**, and so count, only when it links an `eligible` respondent and an **active** consent. Otherwise the result is 409 with the reasons.
+- **Withdrawing a consent** withdraws every evidence record that rests on it and sends dependent verdicts to `stale` (SRS AT-09). The cascade is audited.
+- **Marking a respondent ineligible** rejects their reviewed evidence. The evidence is kept as context but excluded from validation.
+
+**Risk register** (`routers/risks.py`):
+- Each risk records the stakeholder, 5P lens, category, severity and **residual** severity, mitigation, owner and status. A risk can't be `mitigated` or `closed` without mitigation text (CHECK constraint).
+- A risk **blocks** when its residual severity is critical and its status is `open` or `accepted`. Accepting a risk isn't mitigating it.
+- Edits use optimistic concurrency (`expected_row_version`) and are audited. No AI path writes risks.
+
+**Gates** (`app/evidence/gates.py`, `GET /api/ventures/{id}/gates`, policy `2027.1`):
+- Deterministic. Each gate is `passed`, `not_ready` (with failed predicates) or `blocked`.
+- Gates read only qualifying evidence, so a completed, synthetic-only venture passes none (E04-01).
+
+| Gate | Passes when |
+|---|---|
+| G1 Problem/segment | A registered problem hypothesis and a registered customer hypothesis exist, and one of them is supported by qualifying evidence |
+| G2 Demand | A value-proposition hypothesis is supported by qualifying interview, survey, observed-behaviour or transaction evidence |
+| G3 MVP safety | The MVP build and test plan are filled in, and no blocking critical risk exists. A blocking risk gives `blocked` |
+| G4 Model/experiments | Experiments exist, every critical one has been run and none failed, and there are no qualifying contradictions on supported hypotheses |
+| G5 Financial/market | A projection exists, the seed is covered (or is 0), and the marketing budget isn't over the projection |
+| G6 Decision | G1–G5 passed and a Stage 15 decision has been submitted |
+
+- Faculty review and exploration exceptions aren't built yet (they need cohorts), so results report `faculty_review: "not_configured"`.
+- Stage 15 **proceed** now also requires G1–G5 passed and no blocking risk. The dossier includes gates and blocking risks, and both are frozen into the decision snapshot.
+
 ## Stage 15 decision and roadmap (EEAIM v2.0 SRS E09, basic)
 
 `app/wizard/decision.py` builds a deterministic **dossier** at `GET /api/ventures/{id}/decision-dossier`. It contains:

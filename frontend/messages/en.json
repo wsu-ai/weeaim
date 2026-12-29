@@ -1795,7 +1795,30 @@
       "missing": "Add a {field} first.",
       "transition_not_allowed": "That step isn't possible from the current state.",
       "no_qualifying_supporting_evidence": "Link reviewed evidence from real customers (not a persona chat or AI draft) that supports it.",
-      "no_qualifying_contradicting_evidence": "Link reviewed evidence from real customers that contradicts it."
+      "no_qualifying_contradicting_evidence": "Link reviewed evidence from real customers that contradicts it.",
+      "interview_needs_respondent": "Link this interview to a respondent first.",
+      "respondent_not_eligible": "The respondent isn't marked eligible.",
+      "interview_needs_active_consent": "Link an active consent from the respondent."
+    },
+    "respondent": "Respondent",
+    "noRespondent": "No respondent",
+    "consent": "Consent",
+    "noConsent": "No consent",
+    "interviewRule": "An interview can only count as validation once it names an eligible respondent with active consent.",
+    "stageLabel": "Stage",
+    "noStage": "No stage",
+    "stages": {
+      "problem_definition": "Problem definition",
+      "customer_definition": "Customer definition",
+      "existing_alternatives": "Existing alternatives",
+      "value_proposition": "Value proposition",
+      "market_evidence": "Market evidence",
+      "competitive_position": "Competitive position",
+      "mvp": "MVP",
+      "business_model": "Business model",
+      "validation_plan": "Validation plan",
+      "financial_analysis": "Financial analysis",
+      "marketing_plan": "Marketing plan"
     }
   },
   "Decision": {
@@ -1841,7 +1864,8 @@
       "critical_experiments_not_passed": "Not every critical experiment in Stage 12 has passed.",
       "no_qualifying_real_evidence": "There's no reviewed evidence from real customers yet (persona chats and AI drafts don't count).",
       "choice_required": "Choose a decision.",
-      "rationale_too_short": "Explain your rationale in at least 50 characters."
+      "rationale_too_short": "Explain your rationale in at least 50 characters.",
+      "critical_risk_unresolved": "A critical risk in the risk register is still unresolved."
     },
     "dossier": {
       "stages": "Stages completed",
@@ -1853,7 +1877,8 @@
       "notRun": "{n} not run",
       "evidence": "Validating evidence",
       "qualifyingOf": "{qualifying} of {total}",
-      "seed": "Minimum seed capital"
+      "seed": "Minimum seed capital",
+      "gates": "Evidence gates (policy {version})"
     },
     "warnings": {
       "operating_loss_remains": "The business still loses money in year 3. Funding the losses doesn't make it sustainable.",
@@ -1861,6 +1886,120 @@
       "contradicting_evidence": "Some evidence contradicts your hypotheses — weigh it in your rationale.",
       "stale_hypotheses": "Some hypotheses are stale because the evidence behind them changed."
     },
-    "contradictions": "Contradicting evidence"
+    "contradictions": "Contradicting evidence",
+    "blockingRisks": "Critical risks blocking a live pilot"
+  },
+  "Gates": {
+    "title": "Evidence gates",
+    "intro": "Calculated from your reviewed, real evidence (policy {version}). Completing stages doesn't pass a gate.",
+    "states": {
+      "passed": "Passed",
+      "not_ready": "Not ready",
+      "blocked": "Blocked"
+    },
+    "names": {
+      "problem_segment": "Problem and segment",
+      "demand": "Demand",
+      "mvp_safety": "MVP safety",
+      "model_experiments": "Model and experiments",
+      "financial_market": "Financial and market",
+      "decision": "Decision"
+    },
+    "allMet": "All conditions met.",
+    "facultyNotConfigured": "Faculty review isn't set up yet, so no gate has been reviewed by faculty.",
+    "reasons": {
+      "no_registered_problem_hypothesis": "Register a testable problem hypothesis (Stage 2).",
+      "no_registered_customer_hypothesis": "Register a testable customer hypothesis (Stage 3).",
+      "no_supported_problem_or_customer_claim": "Support a problem or customer claim with reviewed evidence from real people.",
+      "no_real_demand_evidence": "Support a value-proposition claim with real demand evidence (interviews, surveys, observed behaviour or payments) — persona chats and published sources don't count.",
+      "no_mvp_build_plan": "Describe how the MVP will be built (Stage 10).",
+      "no_mvp_test_plan": "Describe how the MVP will be tested (Stage 10).",
+      "critical_risk_unresolved": "A critical risk is still unresolved in the risk register.",
+      "no_experiments": "Plan your validation experiments (Stage 12).",
+      "critical_experiments_not_run": "Run every critical experiment and record its result.",
+      "critical_experiment_failed": "A critical experiment failed.",
+      "unresolved_contradictions": "A supported hypothesis has reviewed evidence against it — review or revise it.",
+      "no_projection": "Complete the financial projection (Stage 13).",
+      "seed_not_covered": "The planned raise doesn't cover the minimum seed capital.",
+      "no_marketing_plan": "Create the marketing plan (Stage 14).",
+      "marketing_budget_over_projection": "The marketing budget is higher than the projection allows — reconcile them.",
+      "no_submitted_decision": "Submit a Stage 15 decision.",
+      "gate_not_passed": "{gate} hasn't passed yet."
+    }
+  },
+  "Respondents": {
+    "title": "Respondents and consent",
+    "privacy": "Respondents are recorded by code only. Don't enter names, phone numbers, emails or anything else that identifies a person.",
+    "segment": "Segment",
+    "eligibility": "Eligibility",
+    "eligibilityValues": {
+      "eligible": "Eligible",
+      "unknown": "Not checked",
+      "ineligible": "Ineligible"
+    },
+    "add": "Add respondent",
+    "none": "No respondents yet.",
+    "consentActive": "Consent",
+    "consentWithdrawn": "Withdrawn",
+    "withdraw": "Withdraw consent",
+    "confirmWithdrawTitle": "Confirm consent withdrawal",
+    "confirmWithdraw": "Withdraw this consent? Every interview that relies on it stops counting.",
+    "confirmWithdrawYes": "Yes, withdraw",
+    "cancel": "Cancel",
+    "consentPurpose": "Consent purpose",
+    "instrumentVersion": "Question guide version",
+    "recordConsent": "Record consent",
+    "saveFailed": "Couldn't save. Please try again."
+  },
+  "Risks": {
+    "title": "Risk register",
+    "rule": "A critical risk that is still open or only accepted blocks a live pilot. Lower its residual severity with real mitigation to clear it.",
+    "none": "No risks recorded yet.",
+    "residual": "Residual",
+    "blocking": "Blocks a live pilot",
+    "mitigationLabel": "Mitigation",
+    "edit": "Edit",
+    "add": "Add risk",
+    "save": "Save risk",
+    "saveFailed": "Couldn't save. It may have changed elsewhere — reload and try again.",
+    "mitigationRequired": "Describe the mitigation before marking the risk mitigated or closed.",
+    "fields": {
+      "title": "Risk",
+      "lens": "5P lens",
+      "category": "Category",
+      "severity": "Severity",
+      "residual_severity": "Residual severity",
+      "status": "Status",
+      "mitigation": "Mitigation",
+      "stakeholder": "Stakeholder affected",
+      "owner": "Owner"
+    },
+    "lenses": {
+      "purpose": "Purpose",
+      "people": "People",
+      "profit": "Profit",
+      "planet": "Planet",
+      "partnerships": "Partnerships"
+    },
+    "categories": {
+      "privacy": "Privacy",
+      "safety": "Safety",
+      "discrimination": "Discrimination",
+      "financial": "Financial exposure",
+      "partner": "Partner accountability",
+      "other": "Other"
+    },
+    "severities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "statuses": {
+      "open": "Open",
+      "mitigated": "Mitigated",
+      "accepted": "Accepted",
+      "closed": "Closed"
+    }
   }
 }

@@ -27,6 +27,8 @@ const INTERVIEW: Evidence = {
   method: "Interview",
   sample_size: 1,
   persona_id: null,
+  respondent_id: "r1",
+  consent_id: "c1",
   derived_from_id: null,
   review_note: null,
   reviewed_at: "2026-12-11T00:00:00Z",
@@ -159,5 +161,46 @@ describe("EvidenceWorkspace", () => {
       claim: HYPOTHESIS.current.claim,
       revision_reason: "Interviews say 3 hours",
     }));
+  });
+
+  it("explains why an interview can't be reviewed yet", async () => {
+    const pending = { ...INTERVIEW, id: "e9", review_state: "unreviewed" as const, qualifies: false, respondent_id: null, consent_id: null };
+    stub({
+      [`${BASE}/evidence`]: { body: [pending] },
+      [`${BASE}/evidence/e9/review`]: {
+        status: 409,
+        body: { detail: { detail: "review_refused", problems: ["interview_needs_respondent"] } },
+      },
+      [`${BASE}/gates`]: { body: { policy_version: "2027.1", faculty_review: "not_configured", gates: [] } },
+      [`${BASE}/respondents`]: { body: [] },
+      [`${BASE}/risks`]: { body: [] },
+    });
+    renderWithProviders(<EvidenceWorkspace ventureId="v1" defaultOpen />);
+
+    const item = await screen.findByTestId("evidence-item");
+    fireEvent.click(within(item).getByRole("button", { name: E.markReviewed }));
+    expect(await screen.findByTestId("review-refused")).toHaveTextContent(E.reasons.interview_needs_respondent);
+  });
+
+  it("offers respondent and consent pickers for interviews only", async () => {
+    stub({
+      [`${BASE}/gates`]: { body: { policy_version: "2027.1", faculty_review: "not_configured", gates: [] } },
+      [`${BASE}/respondents`]: {
+        body: [{ id: "r1", code: "R-001", segment: "", recruitment_channel: "", eligibility: "eligible", eligibility_note: "",
+                 consents: [{ id: "c1", respondent_id: "r1", purpose: "Discovery", scope: "", instrument_version: "",
+                              captured_at: "2026-12-20T00:00:00Z", withdrawn_at: null, withdrawal_note: null, active: true }],
+                 has_active_consent: true, created_at: "2026-12-20T00:00:00Z" }],
+      },
+      [`${BASE}/risks`]: { body: [] },
+    });
+    renderWithProviders(<EvidenceWorkspace ventureId="v1" defaultOpen />);
+
+    const box = await screen.findByTestId("interview-respondent");
+    expect(box).toHaveTextContent(E.interviewRule);
+    await within(box).findByRole("option", { name: "R-001" });
+    fireEvent.change(within(box).getByLabelText(E.respondent), { target: { value: "r1" } });
+    expect((within(box).getByLabelText(E.consent) as HTMLSelectElement).value).toBe("c1"); // active consent preselected
+    fireEvent.change(screen.getByLabelText(E.originLabel), { target: { value: "survey" } });
+    expect(screen.queryByTestId("interview-respondent")).not.toBeInTheDocument();
   });
 });

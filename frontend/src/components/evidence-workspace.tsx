@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { FlaskConical, Link2, Plus, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { GatesStrip, RespondentsSection, RiskRegister, useValidationRefresh } from "@/components/validation-panels";
 import {
   CLIENT_ORIGINS,
   RefusedError,
@@ -16,6 +17,7 @@ import {
   hypothesisBacklog,
   linkEvidence,
   listEvidence,
+  listRespondents,
   reviewEvidence,
   reviseHypothesis,
   transitionHypothesis,
@@ -50,14 +52,23 @@ const GROUP_STYLE: Record<OriginGroup, string> = {
 
 const SELECT = "border-input h-8 rounded-md border bg-white px-2 text-sm";
 
-function useRefresh(ventureId: string) {
-  const queryClient = useQueryClient();
-  return () => {
-    for (const key of ["evidence", "hypotheses", "decision-dossier"]) {
-      queryClient.invalidateQueries({ queryKey: [key, ventureId] });
-    }
-  };
-}
+// Every change here can move gates, risks and the Stage 15 dossier.
+const useRefresh = useValidationRefresh;
+
+// Stages a hypothesis can belong to (gates G1/G2 read these tags).
+const HYPOTHESIS_STAGES = [
+  "problem_definition",
+  "customer_definition",
+  "existing_alternatives",
+  "value_proposition",
+  "market_evidence",
+  "competitive_position",
+  "mvp",
+  "business_model",
+  "validation_plan",
+  "financial_analysis",
+  "marketing_plan",
+] as const;
 
 /** The founder's evidence ledger and hypothesis registry (EEAIM v2.0, SRS E01/E02). */
 export function EvidenceWorkspace({ ventureId, defaultOpen = false }: { ventureId: string; defaultOpen?: boolean }) {
@@ -70,8 +81,11 @@ export function EvidenceWorkspace({ ventureId, defaultOpen = false }: { ventureI
       </summary>
       <p className="text-muted-foreground mt-2 text-sm">{t("workspaceIntro")}</p>
       <div className="mt-4 flex flex-col gap-6">
+        <GatesStrip ventureId={ventureId} />
         <HypothesisRegistry ventureId={ventureId} />
         <EvidenceLedger ventureId={ventureId} />
+        <RespondentsSection ventureId={ventureId} />
+        <RiskRegister ventureId={ventureId} />
       </div>
     </details>
   );
@@ -103,6 +117,12 @@ function EvidenceLedger({ ventureId }: { ventureId: string }) {
   const [observedAt, setObservedAt] = useState("");
   const [sampleSize, setSampleSize] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
+  const [respondentId, setRespondentId] = useState("");
+  const [consentId, setConsentId] = useState("");
+  const respondentsQuery = useQuery({ queryKey: ["respondents", ventureId], queryFn: () => listRespondents(ventureId) });
+  const isInterview = origin === "direct_interview";
+  const respondent = (respondentsQuery.data ?? []).find((r) => r.id === respondentId);
+  const activeConsents = respondent?.consents.filter((c) => c.active) ?? [];
 
   const addMutation = useMutation({
     mutationFn: () =>
@@ -113,6 +133,8 @@ function EvidenceLedger({ ventureId }: { ventureId: string }) {
         observed_at: observedAt || null,
         sample_size: sampleSize === "" ? null : Number(sampleSize),
         source_url: sourceUrl.trim() || null,
+        respondent_id: isInterview && respondentId ? respondentId : null,
+        consent_id: isInterview && respondentId && consentId ? consentId : null,
       }),
     onSuccess: () => {
       setStatement("");
@@ -120,6 +142,8 @@ function EvidenceLedger({ ventureId }: { ventureId: string }) {
       setObservedAt("");
       setSampleSize("");
       setSourceUrl("");
+      setRespondentId("");
+      setConsentId("");
       refresh();
     },
   });
@@ -159,6 +183,46 @@ function EvidenceLedger({ ventureId }: { ventureId: string }) {
             <Input type="number" min={0} className="h-8 w-24" value={sampleSize} onChange={(e) => setSampleSize(e.target.value)} />
           </label>
         </div>
+        {isInterview && (
+          <div className="flex flex-col gap-1 rounded-md border border-sky-200 bg-sky-50 p-2" data-testid="interview-respondent">
+            <div className="flex flex-wrap gap-2">
+              <label className="flex flex-col gap-1 text-xs font-medium">
+                {t("respondent")}
+                <select
+                  className={SELECT}
+                  value={respondentId}
+                  onChange={(e) => {
+                    setRespondentId(e.target.value);
+                    const next = (respondentsQuery.data ?? []).find((r) => r.id === e.target.value);
+                    setConsentId(next?.consents.find((c) => c.active)?.id ?? "");
+                  }}
+                >
+                  <option value="">{t("noRespondent")}</option>
+                  {(respondentsQuery.data ?? []).map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.code}
+                      {r.segment ? ` — ${r.segment}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {respondent && (
+                <label className="flex flex-col gap-1 text-xs font-medium">
+                  {t("consent")}
+                  <select className={SELECT} value={consentId} onChange={(e) => setConsentId(e.target.value)}>
+                    <option value="">{t("noConsent")}</option>
+                    {activeConsents.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.purpose}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+            <p className="text-xs text-sky-900">{t("interviewRule")}</p>
+          </div>
+        )}
         <label className="flex flex-col gap-1 text-xs font-medium">
           {t("statement")}
           <Textarea rows={2} value={statement} onChange={(e) => setStatement(e.target.value)} maxLength={4000} />
@@ -302,12 +366,20 @@ function EvidenceItem({
           )}
         </div>
       )}
-      {(review.isError || withdraw.isError || link.isError) && (
-        <p role="alert" className="text-xs text-red-800">
-          {link.error instanceof RefusedError && link.error.detail === "evidence_already_linked"
-            ? t("alreadyLinked")
-            : t("saveFailed")}
-        </p>
+      {review.error instanceof RefusedError && review.error.reasons.length > 0 ? (
+        <ul role="alert" className="list-disc pl-5 text-xs text-red-800" data-testid="review-refused">
+          {review.error.reasons.map((code) => (
+            <li key={code}>{t.has(`reasons.${code}`) ? t(`reasons.${code}`) : code}</li>
+          ))}
+        </ul>
+      ) : (
+        (review.isError || withdraw.isError || link.isError) && (
+          <p role="alert" className="text-xs text-red-800">
+            {link.error instanceof RefusedError && link.error.detail === "evidence_already_linked"
+              ? t("alreadyLinked")
+              : t("saveFailed")}
+          </p>
+        )
       )}
     </li>
   );
@@ -319,11 +391,12 @@ function HypothesisRegistry({ ventureId }: { ventureId: string }) {
   const t = useTranslations("Evidence");
   const refresh = useRefresh(ventureId);
   const backlogQuery = useQuery({ queryKey: ["hypotheses", ventureId], queryFn: () => hypothesisBacklog(ventureId) });
-  const [form, setForm] = useState({ claim: "", metric: "", threshold: "", falsification_condition: "", impact: 3, uncertainty: 3 });
+  const empty = { claim: "", stage_slug: "", metric: "", threshold: "", falsification_condition: "", impact: 3, uncertainty: 3 };
+  const [form, setForm] = useState(empty);
   const createMutation = useMutation({
-    mutationFn: () => createHypothesis(ventureId, { ...form, claim: form.claim.trim() }),
+    mutationFn: () => createHypothesis(ventureId, { ...form, claim: form.claim.trim(), stage_slug: form.stage_slug || null }),
     onSuccess: () => {
-      setForm({ claim: "", metric: "", threshold: "", falsification_condition: "", impact: 3, uncertainty: 3 });
+      setForm(empty);
       refresh();
     },
   });
@@ -357,6 +430,17 @@ function HypothesisRegistry({ ventureId }: { ventureId: string }) {
           ))}
         </div>
         <div className="flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-xs font-medium">
+            {t("stageLabel")}
+            <select className={SELECT} value={form.stage_slug} onChange={(e) => setForm({ ...form, stage_slug: e.target.value })}>
+              <option value="">{t("noStage")}</option>
+              {HYPOTHESIS_STAGES.map((slug) => (
+                <option key={slug} value={slug}>
+                  {t(`stages.${slug}`)}
+                </option>
+              ))}
+            </select>
+          </label>
           {(["impact", "uncertainty"] as const).map((field) => (
             <label key={field} className="flex flex-col gap-1 text-xs font-medium">
               {t(`fields.${field}`)}
@@ -440,6 +524,9 @@ function HypothesisItem({
         <span className="rounded-full border px-2 py-0.5 text-xs" data-testid="hypothesis-state">
           {t(`states.${hypothesis.state}`)}
         </span>
+        {hypothesis.stage_slug && t.has(`stages.${hypothesis.stage_slug}`) && (
+          <span className="text-muted-foreground text-xs">{t(`stages.${hypothesis.stage_slug}`)}</span>
+        )}
         <span className="text-muted-foreground text-xs">
           {t("riskScore", { score: hypothesis.current.risk_score })} · {t("versionN", { n: hypothesis.current.version_no })}
         </span>
