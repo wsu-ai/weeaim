@@ -532,7 +532,7 @@ function InputsEditor({
         <p className="text-muted-foreground text-xs">{t("inputsNote")}</p>
       </div>
 
-      <fieldset className="flex flex-col gap-2" data-testid="revenue-drivers">
+      <fieldset className="flex min-w-0 flex-col gap-2" data-testid="revenue-drivers">
         <legend className="mb-1 text-sm font-semibold">{t("driversTitle")}</legend>
         {DRIVERS.map((name) => {
           const driver = inputs.revenue_drivers[name];
@@ -609,7 +609,7 @@ function InputsEditor({
         newRow={() => ({ name: t("newRow"), amount: 0, month: 1, note: "" })}
       />
 
-      <fieldset className="flex flex-wrap gap-4 text-xs" data-testid="funding">
+      <fieldset className="flex min-w-0 flex-wrap gap-4 text-xs" data-testid="funding">
         <legend className="mb-1 text-sm font-semibold">{t("fundingTitle")}</legend>
         <LabelledNumber id="starting-cash" label={t("startingCash")} value={inputs.funding.starting_cash} disabled={readOnly}
           onChange={(v) => update((c) => (c.funding.starting_cash = v))} />
@@ -727,10 +727,23 @@ function CostTable<T extends CostRow>({
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
 
   return (
-    <fieldset data-testid={testId}>
+    // min-w-0: a fieldset otherwise refuses to shrink below its content, which
+    // pushed the whole panel wider than the card and clipped the right side.
+    <fieldset className="min-w-0" data-testid={testId}>
       <legend className="mb-1 text-sm font-semibold">{title}</legend>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        {/* Fixed layout: numeric columns keep set widths, Item and Note share
+            the rest, so the table fits its column; only very narrow screens scroll. */}
+        <table className="w-full min-w-[34rem] table-fixed text-xs">
+          <colgroup>
+            <col />
+            {categories && <col className="w-28" />}
+            {columns.map((col) => (
+              <col key={col.key} className={col.integer ? "w-14" : "w-20"} />
+            ))}
+            <col className="w-[15%]" />
+            <col className="w-10" />
+          </colgroup>
           <thead>
             <tr className="text-left">
               <th scope="col" className="p-1 font-semibold">{t("columns.name")}</th>
@@ -750,14 +763,14 @@ function CostTable<T extends CostRow>({
             {rows.map((row, index) => (
               <tr key={index} className="border-t">
                 <td className="p-1">
-                  <Input aria-label={`${t("columns.name")} ${index + 1}`} className="h-8 min-w-36" value={row.name}
-                    disabled={readOnly} onChange={(e) => set(index, "name", e.target.value)} />
+                  <Input aria-label={`${t("columns.name")} ${index + 1}`} className="h-8 w-full min-w-0" value={row.name}
+                    title={row.name} disabled={readOnly} onChange={(e) => set(index, "name", e.target.value)} />
                 </td>
                 {categories && (
                   <td className="p-1">
                     <select
                       aria-label={`${t("columns.category")} ${index + 1}`}
-                      className="h-8 rounded-md border bg-white px-1"
+                      className="h-8 w-full rounded-md border bg-white px-1"
                       value={row.category}
                       disabled={readOnly}
                       onChange={(e) => set(index, "category", e.target.value)}
@@ -778,14 +791,14 @@ function CostTable<T extends CostRow>({
                       value={Number(row[col.key] ?? 0)}
                       percent={col.percent}
                       integer={col.integer}
-                      className={col.integer ? "w-16" : "w-28"}
+                      className="w-full min-w-0 px-2"
                       disabled={readOnly}
                       onChange={(value) => set(index, col.key, value)}
                     />
                   </td>
                 ))}
                 <td className="p-1">
-                  <Input aria-label={`${t("columns.note")} ${index + 1}`} className="h-8 min-w-32" value={row.note}
+                  <Input aria-label={`${t("columns.note")} ${index + 1}`} className="h-8 w-full min-w-0" value={row.note}
                     disabled={readOnly} onChange={(e) => set(index, "note", e.target.value)} />
                 </td>
                 <td className="p-1">
