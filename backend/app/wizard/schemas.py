@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -153,6 +153,36 @@ class MarketingPlanAnswers(BaseModel):
     success_90_days: str = ""
     # IDs of the Stage 13 action items the founder has ticked off.
     completed_actions: list[str] = Field(default_factory=list, max_length=50)
+
+
+class RoadmapItem(BaseModel):
+    """One next step on the Stage 15 roadmap (SRS S15-03)."""
+
+    id: str = Field(default="", max_length=36)
+    task: str = Field(min_length=1, max_length=300)
+    owner: str = Field(default="", max_length=100)
+    due: date | None = None
+    cost: float | None = Field(default=None, ge=0)
+    success_criterion: str = Field(default="", max_length=300)
+    depends_on: str = Field(default="", max_length=300)
+
+
+class DecisionRoadmapAnswers(BaseModel):
+    """Stage 15: the founder's own decision (SRS S15-01/02). The AI never
+    makes or finalizes it; whether "proceed" is available is decided by
+    app/wizard/decision.py from the current evidence."""
+
+    choice: Literal["proceed_pilot", "validate_further", "pivot", "hold", "stop"] | None = None
+    rationale: str = Field(default="", max_length=4000)
+    residual_risks: str = Field(default="", max_length=4000)
+    roadmap_items: list[RoadmapItem] = Field(default_factory=list, max_length=30)
+    # Evidence records the decision rests on (IDs from the evidence ledger).
+    evidence_ids: list[str] = Field(default_factory=list, max_length=50)
+    # Computed by the server when the decision is submitted; whatever a
+    # client sends is replaced.
+    dossier_snapshot: dict | None = None
+    dossier_hash: str | None = None
+    decided_at: str | None = None
 
 
 class TargetPersona(BaseModel):

@@ -37,6 +37,7 @@ from app.wizard.schemas import (
 from app.wizard.research_defs import RESEARCH_DEFS, FinalizeArgs, ResearchPrecondition
 from app.wizard.research_store import save_stage_research
 from app.wizard import (
+    decision,
     financial_analysis,
     personas,
     translation,
@@ -85,6 +86,23 @@ async def _responses_by_slug(
         .where(WizardResponse.venture_id == venture_id)
     )
     return {slug: response for response, slug in rows.all()}
+
+
+async def _stage_slugs(session: AsyncSession) -> list[str]:
+    return list((await session.execute(select(WizardStage.slug).order_by(WizardStage.number))).scalars())
+
+
+@router.get("/{venture_id}/decision-dossier")
+async def get_decision_dossier(
+    venture_id: uuid.UUID,
+    auth: AuthContext = Depends(get_auth_context),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """The current Stage 15 decision dossier, computed now (not saved)."""
+    venture = await _load_venture(session, auth, venture_id)
+    return await decision.build_dossier(
+        session, venture, await _responses_by_slug(session, venture.id), await _stage_slugs(session)
+    )
 
 
 def _locked_by(stage_slug: str, responses: dict[str, WizardResponse]) -> list[str]:
@@ -182,6 +200,13 @@ async def update_stage(
     elif stage_slug == "financial_analysis":
         # The projection is computed here from the inputs, never taken from the client.
         new_answers = financial_analysis.finalize_answers(new_answers, response.ai_analysis if response else None)
+    elif stage_slug == "decision_roadmap":
+        # Whether the choice is available, and the frozen dossier on submit,
+        # are decided here from the current evidence (app/wizard/decision.py).
+        new_answers = await decision.finalize_answers(
+            session, venture, new_answers, await _responses_by_slug(session, venture.id),
+            await _stage_slugs(session), payload.complete,
+        )
     progress = PROGRESS_FIELDS.get(stage_slug, set())
     # Only progress fields changed (e.g. a ticked action item): keep the status.
     progress_only = (

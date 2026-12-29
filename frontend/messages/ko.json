@@ -593,7 +593,10 @@
     "needsDetails": "정보 필요",
     "galleryHint": "페르소나를 클릭하면 프로필을 보거나 수정할 수 있습니다.",
     "personasHint": "(페르소나 이미지를 클릭하면 프로필 상세 정보를 볼 수 있습니다.)",
-    "insightsBasis": "대화 {conversations}건과 페르소나 {markets}명의 시장 조사를 바탕으로 합니다."
+    "insightsBasis": "대화 {conversations}건과 페르소나 {markets}명의 시장 조사를 바탕으로 합니다.",
+    "saveAsEvidence": "연습용 증거로 저장",
+    "savedAsEvidence": "합성(연습용) 증거로 증거 기록부에 저장했습니다.",
+    "saveEvidenceFailed": "증거로 저장하지 못했습니다."
   },
   "ActionChecklist": {
     "title": "실행 항목",
@@ -991,7 +994,9 @@
       "npv": "NPV",
       "npvNote": "연 {rate} 할인",
       "grossMargin": "매출총이익률",
-      "closingCash": "36개월 차 현금"
+      "closingCash": "36개월 차 현금",
+      "seedRequired": "최소 시드 자금",
+      "seedDetail": "현금을 최소 {reserve} 이상 유지; 최저점은 {month}개월 차"
     },
     "runwayMonths": "{months}개월",
     "runwayOut": "{month}개월 차에 현금 소진",
@@ -1004,7 +1009,8 @@
       "negative_contribution": "고객 1명당 비용이 받는 금액보다 큽니다(매출 연동 수수료 포함). 성장할수록 손실이 커집니다.",
       "runway_before_break_even": "손익분기 전에 현금이 소진됩니다. 자금 조달을 계획하거나 비용을 줄이세요.",
       "zero_amount_rows": "금액이 0인 비용 항목이 있습니다. 채우거나 삭제하세요.",
-      "zero_churn": "이탈률이 0%입니다. 고객이 전혀 떠나지 않는다는 가정이라 모든 수치가 과대평가됩니다."
+      "zero_churn": "이탈률이 0%입니다. 고객이 전혀 떠나지 않는다는 가정이라 모든 수치가 과대평가됩니다.",
+      "operating_loss_remains": "3년 차에도 적자입니다. 자금 조달로 손실을 메울 수는 있지만 사업이 지속 가능해지는 것은 아닙니다."
     },
     "chartsTitle": "36개월 전망",
     "cashChartTitle": "현금 잔액",
@@ -1097,7 +1103,23 @@
     "notesTitle": "확인할 가정",
     "taxNote": "세금은 단순화했습니다: 이익이 난 달마다 세율을 적용합니다.",
     "basedOn": "{date}까지의 답변과 조사 결과를 바탕으로 합니다.",
-    "disclaimer": "{date}에 AI가 입력값 초안을 작성했고, 모든 수치는 표시된 입력값으로 앱이 계산합니다. 재무 자문이 아닙니다."
+    "disclaimer": "{date}에 AI가 입력값 초안을 작성했고, 모든 수치는 표시된 입력값으로 앱이 계산합니다. 재무 자문이 아닙니다.",
+    "minimumReserve": "최소 현금 보유액",
+    "unit": {
+      "title": "단위 경제성 (고객 1인·1개월 기준)",
+      "contribution": "공헌이익",
+      "margin": "공헌이익률",
+      "ltv": "고객 생애 가치 (공헌이익 기준)",
+      "payback": "CAC 회수 기간",
+      "ltvToCac": "LTV / CAC",
+      "months": "{months}개월",
+      "limitations": {
+        "price_not_positive": "가격이 0 이하라 이익률을 계산할 수 없습니다.",
+        "contribution_not_positive": "고객당 공헌이익이 없거나 손실이라 LTV와 회수 기간을 계산할 수 없습니다.",
+        "zero_churn": "이탈률이 0%라 고객 생애 가치를 계산할 수 없습니다.",
+        "zero_cac": "고객 획득 비용이 0이라 회수 기간과 LTV/CAC를 계산할 수 없습니다."
+      }
+    }
   },
   "MarketingPlan": {
     "title": "나의 마케팅 계획",
@@ -1677,5 +1699,168 @@
       "too_many_sources": "조직당 소스는 최대 10개입니다.",
       "forbidden": "조직 소유자나 관리자만 할 수 있습니다."
     }
+  },
+  "Evidence": {
+    "workspaceTitle": "증거와 가설",
+    "workspaceIntro": "검증 가능한 주장과 이를 뒷받침하거나 반박하는 증거를 기록하세요. 실제 사람이나 실제 행동에서 얻은, 검토를 마친 증거만 주장을 검증할 수 있습니다. 페르소나 대화와 AI 초안은 연습용입니다.",
+    "ledgerTitle": "증거 기록부",
+    "ledgerRule": "증거의 출처는 기록할 때 정해지며 이후 바꿀 수 없습니다. 합성·AI 증거는 항상 그렇게 표시됩니다.",
+    "originLabel": "출처",
+    "observedAt": "관찰 날짜",
+    "sampleSize": "표본 수",
+    "statement": "관찰하거나 알게 된 내용",
+    "method": "수집 방법",
+    "sourceUrl": "출처 링크 (선택)",
+    "addEvidence": "증거 추가",
+    "noEvidence": "아직 기록된 증거가 없습니다.",
+    "saveFailed": "저장하지 못했습니다. 다시 시도해 주세요.",
+    "qualifies": "검증 증거로 인정",
+    "doesNotQualify": "검증 증거로 인정되지 않음",
+    "sampleN": "n = {n}",
+    "markReviewed": "검토 완료",
+    "reject": "기각",
+    "withdraw": "철회",
+    "linkTo": "가설에 연결…",
+    "polarityLabel": "관계",
+    "link": "연결",
+    "alreadyLinked": "이 증거는 이미 해당 가설에 연결되어 있습니다.",
+    "groups": {
+      "real": "실제",
+      "synthetic": "합성",
+      "ai": "AI",
+      "secondary": "2차 자료",
+      "estimate": "추정"
+    },
+    "origins": {
+      "direct_interview": "인터뷰",
+      "survey": "설문",
+      "observed_behavior": "관찰된 행동",
+      "transaction": "결제 / 약정",
+      "operational_measurement": "운영 측정",
+      "secondary_source": "공개 자료",
+      "student_estimate": "본인 추정",
+      "synthetic_dialogue": "페르소나 대화",
+      "ai_assumption": "AI 가정",
+      "ai_derived": "AI 분석"
+    },
+    "review": {
+      "unreviewed": "미검토",
+      "reviewed": "검토 완료",
+      "rejected": "기각됨",
+      "withdrawn": "철회됨"
+    },
+    "polarity": {
+      "supports": "뒷받침",
+      "contradicts": "반박",
+      "contextualizes": "참고"
+    },
+    "registryTitle": "가설 (위험도 높은 순)",
+    "backlogBasis": "영향도 × 불확실성(1–25) 순이며, 아직 검증하지 않은 가설이 먼저 나옵니다.",
+    "claim": "주장",
+    "fields": {
+      "metric": "측정 지표",
+      "threshold": "통과 기준",
+      "falsification_condition": "틀렸다고 볼 조건",
+      "impact": "영향도 (1–5)",
+      "uncertainty": "불확실성 (1–5)"
+    },
+    "addHypothesis": "가설 추가",
+    "noHypotheses": "아직 가설이 없습니다.",
+    "riskScore": "위험도 {score}",
+    "versionN": "v{n}",
+    "gaps": "검증 전에 필요: {fields}",
+    "states": {
+      "draft": "초안",
+      "ready_to_test": "검증 준비",
+      "testing": "검증 중",
+      "supported": "지지됨",
+      "contradicted": "반박됨",
+      "inconclusive": "결론 없음",
+      "stale": "재확인 필요"
+    },
+    "moveTo": {
+      "draft": "초안으로",
+      "ready_to_test": "검증 등록",
+      "testing": "검증 시작",
+      "supported": "지지됨으로 표시",
+      "contradicted": "반박됨으로 표시",
+      "inconclusive": "결론 없음으로 표시",
+      "stale": "재확인 필요로 표시"
+    },
+    "revise": "수정",
+    "revisionReason": "수정하는 이유는 무엇인가요?",
+    "revisionNote": "이전 버전과 그 증거는 그대로 보관됩니다. 수정한 주장은 초안으로 돌아갑니다.",
+    "saveRevision": "새 버전 저장",
+    "reasons": {
+      "missing": "먼저 {field}을(를) 입력하세요.",
+      "transition_not_allowed": "현재 상태에서는 할 수 없는 단계입니다.",
+      "no_qualifying_supporting_evidence": "이를 뒷받침하는, 실제 고객에게서 얻은 검토 완료 증거를 연결하세요 (페르소나 대화나 AI 초안 제외).",
+      "no_qualifying_contradicting_evidence": "이를 반박하는, 실제 고객에게서 얻은 검토 완료 증거를 연결하세요."
+    }
+  },
+  "Decision": {
+    "title": "결정 및 로드맵",
+    "intro": "이 결정은 창업자 본인의 몫입니다. 아래 요약은 현재 증거로 계산한 것이며, AI는 결정을 내리거나 승인하지 않습니다.",
+    "submitted": "{date}에 결정을 제출했습니다. 근거가 된 증거도 함께 고정되었습니다 (참조 {hash}).",
+    "dossierFailed": "결정 요약을 불러오지 못했습니다. 다시 시도해 주세요.",
+    "choiceLegend": "나의 결정",
+    "choices": {
+      "proceed_pilot": "범위를 정한 파일럿 진행",
+      "validate_further": "추가 검증",
+      "pivot": "피벗",
+      "hold": "보류",
+      "stop": "중단"
+    },
+    "choiceHints": {
+      "proceed_pilot": "작고 범위가 정해진 실제 파일럿을 운영합니다.",
+      "validate_further": "결정하기 전에 가장 위험한 가정을 계속 검증합니다.",
+      "pivot": "고객, 문제 또는 해결책을 바꾸고 다시 검증합니다.",
+      "hold": "포기하지 않고 잠시 멈춥니다. 출시 약속은 없습니다.",
+      "stop": "벤처를 종료하고 배운 점을 남깁니다."
+    },
+    "rationale": "왜 지금 이 결정이 옳은가요? 근거가 되는 증거를 함께 적어 주세요.",
+    "rationaleHint": "최소 {min}자 (현재 {count}자).",
+    "residualRisks": "남아 있는 위험과 불확실성은 무엇인가요?",
+    "evidenceLegend": "이 결정의 근거가 되는 증거",
+    "roadmapTitle": "다음 단계",
+    "roadmap": {
+      "task": "할 일",
+      "owner": "담당자",
+      "due": "마감일",
+      "cost": "비용",
+      "success": "성공 판단 기준",
+      "add": "단계 추가",
+      "remove": "단계 삭제"
+    },
+    "saveDraft": "초안 저장",
+    "submit": "결정 제출",
+    "saved": "저장됨",
+    "saveFailed": "결정을 저장하지 못했습니다. 다시 시도해 주세요.",
+    "reasons": {
+      "no_critical_experiments": "12단계에 아직 핵심 실험이 계획되어 있지 않습니다.",
+      "critical_experiments_not_passed": "12단계의 핵심 실험이 모두 통과하지는 않았습니다.",
+      "no_qualifying_real_evidence": "실제 고객에게서 얻은 검토 완료 증거가 아직 없습니다 (페르소나 대화와 AI 초안은 제외).",
+      "choice_required": "결정을 선택하세요.",
+      "rationale_too_short": "결정 이유를 50자 이상 적어 주세요."
+    },
+    "dossier": {
+      "stages": "완료한 단계",
+      "dfv": "DFV 루브릭 점수",
+      "rubricNote": "성공 확률이 아닌 루브릭 점수입니다",
+      "notAssessed": "평가 전",
+      "experiments": "통과한 실험",
+      "experimentCounts": "{total}개 중 {passed}개",
+      "notRun": "{n}개 미실시",
+      "evidence": "검증 증거",
+      "qualifyingOf": "{total}개 중 {qualifying}개",
+      "seed": "최소 시드 자금"
+    },
+    "warnings": {
+      "operating_loss_remains": "3년 차에도 적자입니다. 손실을 자금으로 메운다고 지속 가능해지지는 않습니다.",
+      "seed_not_covered": "계획한 투자 유치 금액이 최소 시드 자금에 못 미칩니다.",
+      "contradicting_evidence": "가설을 반박하는 증거가 있습니다. 결정 이유에 반영하세요.",
+      "stale_hypotheses": "근거 증거가 바뀌어 재확인이 필요한 가설이 있습니다."
+    },
+    "contradictions": "반박 증거"
   }
 }

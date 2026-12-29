@@ -182,4 +182,30 @@ describe("PersonaChat", () => {
     await waitFor(() => expect(screen.queryByText("Hello.")).not.toBeInTheDocument());
     expect(deleted).toBe(true);
   });
+
+  it("saves a persona reply as synthetic practice evidence", async () => {
+    let saved: unknown = null;
+    stubApi({
+      [`${BASE}/market-profile`]: { body: PROFILE },
+      [`${BASE}/messages`]: {
+        body: [
+          { id: "m1", role: "founder", content: "Would you pay?", created_at: "2026-10-14T09:00:00Z" },
+          { id: "m2", role: "persona", content: "Maybe, if it saves an hour a week.", created_at: "2026-10-14T09:00:01Z" },
+        ],
+      },
+      [`${BASE}/evidence`]: (init) => {
+        saved = JSON.parse(init.body as string);
+        return { status: 201, body: { id: "e1", origin: "synthetic_dialogue" } };
+      },
+    });
+    renderChat();
+
+    // Only the persona's replies can be saved, never the founder's own messages.
+    const buttons = await screen.findAllByRole("button", { name: P.saveAsEvidence });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+
+    expect(await screen.findByText(P.savedAsEvidence)).toBeInTheDocument();
+    expect(saved).toEqual({ statement: "Maybe, if it saves an hour a week.", excerpt: null });
+  });
 });

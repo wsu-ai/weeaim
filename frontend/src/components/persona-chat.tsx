@@ -20,6 +20,7 @@ import {
   type PersonaMessage,
   type TargetPersona,
 } from "@/lib/api";
+import { savePersonaEvidence } from "@/lib/evidence-api";
 
 // Links come from the web and are untrusted: open separately, share no
 // referrer, and give them no ranking credit.
@@ -228,9 +229,16 @@ function Conversation({
         {list.length === 0 && !pending && (
           <p className="text-muted-foreground text-sm">{t("chatEmpty", { name: persona.name })}</p>
         )}
-        {list.map((message) => (
-          <Bubble key={message.id} mine={message.role === "founder"} who={message.role === "founder" ? t("you") : persona.name} text={message.content} />
-        ))}
+        {list.map((message) =>
+          message.role === "persona" ? (
+            <div key={message.id} className="flex flex-col gap-1">
+              <Bubble mine={false} who={persona.name} text={message.content} />
+              <SaveAsEvidence ventureId={ventureId} personaId={persona.id} text={message.content} />
+            </div>
+          ) : (
+            <Bubble key={message.id} mine who={t("you")} text={message.content} />
+          ),
+        )}
         {pending && <Bubble mine who={t("you")} text={pending} />}
         {send.isPending && (
           <p role="status" className="text-muted-foreground text-xs italic">
@@ -274,6 +282,40 @@ function Conversation({
         </Button>
       </form>
     </section>
+  );
+}
+
+/** Keeps a persona reply in the evidence ledger. The server always labels it
+ * synthetic, so it can be practice material but never validates a claim. */
+function SaveAsEvidence({ ventureId, personaId, text }: { ventureId: string; personaId: string; text: string }) {
+  const t = useTranslations("PersonaValidation");
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: () => savePersonaEvidence(ventureId, personaId, text.slice(0, 4000)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["evidence", ventureId] }),
+  });
+  return (
+    <div className="ml-9 flex items-center gap-2 text-xs">
+      {save.isSuccess ? (
+        <span role="status" className="text-purple-800">
+          {t("savedAsEvidence")}
+        </span>
+      ) : (
+        <button
+          type="button"
+          className="text-purple-800 underline-offset-2 hover:underline disabled:opacity-50"
+          disabled={save.isPending}
+          onClick={() => save.mutate()}
+        >
+          {t("saveAsEvidence")}
+        </button>
+      )}
+      {save.isError && (
+        <span role="alert" className="text-red-800">
+          {t("saveEvidenceFailed")}
+        </span>
+      )}
+    </div>
   );
 }
 

@@ -25,6 +25,10 @@ from app.models import (
     Document,
     DocumentChunk,
     EvidenceItem,
+    EvidenceLink,
+    EvidenceRecord,
+    Hypothesis,
+    HypothesisVersion,
     IdeaVersion,
     Organization,
     OrganizationMember,
@@ -52,6 +56,10 @@ CHILD_MODELS = (
     DocumentChunk,
     EvidenceItem,
     VentureMember,
+    EvidenceRecord,
+    Hypothesis,
+    HypothesisVersion,
+    EvidenceLink,
 )
 
 
@@ -107,7 +115,8 @@ class World:
             async with async_session() as session:
                 await set_current_organization(session, org.id)
                 ventures = select(Venture.id).where(Venture.organization_id == org.id)
-                for model in (DocumentChunk, Document, EvidenceItem, WizardResponseRevision,
+                for model in (EvidenceLink, HypothesisVersion, Hypothesis, EvidenceRecord,
+                              DocumentChunk, Document, EvidenceItem, WizardResponseRevision,
                               WizardResponse, IdeaVersion, VentureMember, AIRun):
                     await session.execute(delete(model).where(model.venture_id.in_(ventures)))
                 await session.execute(delete(Venture).where(Venture.organization_id == org.id))
@@ -152,6 +161,19 @@ async def build_full_venture(c: AsyncClient, org: Org, email: str) -> uuid.UUID:
         files={"file": ("pitch.txt", PITCH_TEXT, "text/plain")},
     )
     await c.post(f"{base}/documents/{document.json()['id']}/process", headers=h)
+    # Evidence ledger and hypothesis registry rows (EEAIM v2.0).
+    record = await c.post(
+        f"{base}/evidence",
+        json={"origin": "direct_interview", "statement": "Households cook Korean food twice a week."},
+        headers=h,
+    )
+    hypothesis = await c.post(f"{base}/hypotheses", json={"claim": "Households want quick recipes."}, headers=h)
+    linked = await c.post(
+        f"{base}/evidence/{record.json()['id']}/links",
+        json={"hypothesis_id": hypothesis.json()["id"], "polarity": "supports"},
+        headers=h,
+    )
+    assert linked.status_code == 201
 
     async with async_session() as session:
         await set_current_organization(session, org.id)

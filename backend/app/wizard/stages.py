@@ -10,6 +10,7 @@ from app.wizard.schemas import (
     CompetitivePositionAnswers,
     DfvAssessmentAnswers,
     CustomerDefinitionAnswers,
+    DecisionRoadmapAnswers,
     ExistingAlternativesAnswers,
     IdeaDiscoveryAnswers,
     MarketEvidenceAnswers,
@@ -32,6 +33,7 @@ STAGE_ANSWER_SCHEMAS: dict[str, type[BaseModel]] = {
     "validation_plan": ValidationPlanAnswers,
     "financial_analysis": FinancialAnalysisAnswers,
     "marketing_plan": MarketingPlanAnswers,
+    "decision_roadmap": DecisionRoadmapAnswers,
 }
 
 # A stage stays locked until every stage listed here is completed. Checked on

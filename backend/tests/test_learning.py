@@ -104,7 +104,9 @@ async def test_unknown_kinds_and_unbuilt_stages_are_refused(tenants, provider):
     h = headers(org_slug, email)
     async with client() as c:
         bad_kind = await c.post(url(venture_id, kind="exam_answers"), json={}, headers=h)
-        unbuilt = await c.post(url(venture_id, slug="decision_roadmap"), json={}, headers=h)
+        # All 15 stages are built now (Stage 15 since the EEAIM v2.0 slice),
+        # so an unknown slug stands in for an unbuilt stage.
+        unbuilt = await c.post(url(venture_id, slug="no_such_stage"), json={}, headers=h)
     assert bad_kind.status_code == 422
     assert unbuilt.status_code == 404
 

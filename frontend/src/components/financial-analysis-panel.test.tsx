@@ -290,6 +290,51 @@ describe("FinancialAnalysisPanel", () => {
     expect(screen.getByLabelText(F.startingCash)).toBeDisabled();
   });
 
+  it("shows the minimum seed capital and unit economics, with N/A instead of 0", () => {
+    stubApi({});
+    const withSeed = projection(
+      { seed_required: 721074, reserve: 50000, trough_month: 36, seed_covered_by_planned_raise: false },
+      ["operating_loss_remains"],
+    );
+    withSeed.unit_economics = {
+      contribution: 24,
+      contribution_margin: 0.2424,
+      lifetime_months: null,
+      ltv: null,
+      cac_payback_months: 12.5,
+      ltv_to_cac: null,
+      limitations: ["zero_churn"],
+    };
+    renderPanel(DRAFT, { answers: { ...ANSWERS, projection: withSeed } });
+
+    const seed = screen.getByTestId("kpi-seed");
+    expect(seed).toHaveTextContent("$721,074");
+    expect(seed).toHaveTextContent("Keeps at least $50,000 in cash; deepest point in month 36");
+    expect(screen.getByTestId("financial-warnings")).toHaveTextContent(F.warnings.operating_loss_remains);
+    const ue = screen.getByTestId("unit-economics");
+    expect(ue).toHaveTextContent("$24");
+    expect(ue).toHaveTextContent("24.24%");
+    expect(ue).toHaveTextContent("12.5 months");
+    expect(within(ue).getAllByText(F.notApplicable)).toHaveLength(2); // LTV and LTV/CAC
+    expect(ue).toHaveTextContent(F.unit.limitations.zero_churn);
+  });
+
+  it("hides the seed tile for projections saved before it existed", () => {
+    stubApi({});
+    renderPanel(DRAFT);
+    expect(screen.queryByTestId("kpi-seed")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("unit-economics")).not.toBeInTheDocument();
+  });
+
+  it("saves the minimum cash reserve with the inputs", async () => {
+    stubApi({});
+    const onSaveInputs = renderPanel(DRAFT);
+    fireEvent.change(screen.getByLabelText(F.minimumReserve), { target: { value: "50000" } });
+    fireEvent.click(screen.getByRole("button", { name: F.save }));
+    await waitFor(() => expect(onSaveInputs).toHaveBeenCalledTimes(1));
+    expect(onSaveInputs.mock.calls[0][0].funding.minimum_reserve).toBe(50000);
+  });
+
   it("renders in Korean", () => {
     stubApi({});
     renderPanel({ ...DRAFT, language: "ko" }, { locale: "ko" });

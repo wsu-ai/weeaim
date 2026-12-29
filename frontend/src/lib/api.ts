@@ -464,7 +464,13 @@ export type FinancialInputs = {
   fixed_costs: FixedCost[];
   operating_costs: OperatingCost[];
   one_time_costs: OneTimeCost[];
-  funding: { starting_cash: number; planned_raise_amount: number; planned_raise_month: number | null };
+  funding: {
+    starting_cash: number;
+    planned_raise_amount: number;
+    planned_raise_month: number | null;
+    /** Month-end cash the venture must never drop below (sizes the seed). Missing in older saves. */
+    minimum_reserve?: number;
+  };
   tax_rate: number;
   discount_rate_annual: number;
 };
@@ -486,7 +492,23 @@ export type ProjectionMonth = {
   cash_balance: number;
 };
 
-export type FinancialWarning = "negative_contribution" | "runway_before_break_even" | "zero_amount_rows" | "zero_churn";
+export type FinancialWarning =
+  | "negative_contribution"
+  | "runway_before_break_even"
+  | "zero_amount_rows"
+  | "zero_churn"
+  | "operating_loss_remains";
+
+/** SRS 5.5 unit economics; null = undefined for these inputs (shown as N/A). */
+export type UnitEconomics = {
+  contribution: number;
+  contribution_margin: number | null;
+  lifetime_months: number | null;
+  ltv: number | null;
+  cac_payback_months: number | null;
+  ltv_to_cac: number | null;
+  limitations: string[];
+};
 
 /** Computed by the server from FinancialInputs (never by the AI). */
 export type Projection = {
@@ -520,7 +542,15 @@ export type Projection = {
     irr_monthly: number | null;
     irr_annual: number | null;
     closing_cash: number;
+    // Seed capital against the reserve (absent in projections saved earlier).
+    seed_required?: number;
+    reserve?: number;
+    trough_month?: number;
+    trough_balance?: number;
+    lowest_funded_balance?: number;
+    seed_covered_by_planned_raise?: boolean;
   };
+  unit_economics?: UnitEconomics;
   warnings: FinancialWarning[];
 };
 

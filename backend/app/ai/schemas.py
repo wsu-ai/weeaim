@@ -627,6 +627,9 @@ class Funding(BaseModel):
     starting_cash: float = Field(ge=0)
     planned_raise_amount: float = Field(default=0, ge=0)
     planned_raise_month: int | None = Field(default=None, ge=1, le=HORIZON_MONTHS)
+    # The month-end cash the venture must never drop below (SRS E05). The
+    # minimum seed capital is computed against it; 0 = just never negative.
+    minimum_reserve: float = Field(default=0, ge=0)
 
 
 class FinancialInputs(BaseModel):

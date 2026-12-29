@@ -593,7 +593,10 @@
     "needsDetails": "Needs details",
     "galleryHint": "Click a persona to see or edit their profile.",
     "personasHint": "(Click the persona image to view profile details.)",
-    "insightsBasis": "Based on {conversations, plural, =0 {no conversations} =1 {1 conversation} other {# conversations}} and the market research for {markets, plural, =0 {no personas} =1 {1 persona} other {# personas}}."
+    "insightsBasis": "Based on {conversations, plural, =0 {no conversations} =1 {1 conversation} other {# conversations}} and the market research for {markets, plural, =0 {no personas} =1 {1 persona} other {# personas}}.",
+    "saveAsEvidence": "Save as practice evidence",
+    "savedAsEvidence": "Saved to the evidence ledger as synthetic (practice) evidence.",
+    "saveEvidenceFailed": "Couldn't save it as evidence."
   },
   "ActionChecklist": {
     "title": "Your action items",
@@ -991,7 +994,9 @@
       "npv": "NPV",
       "npvNote": "At {rate} a year",
       "grossMargin": "Gross margin",
-      "closingCash": "Cash at month 36"
+      "closingCash": "Cash at month 36",
+      "seedRequired": "Minimum seed capital",
+      "seedDetail": "Keeps at least {reserve} in cash; deepest point in month {month}"
     },
     "runwayMonths": "{months, plural, one {# month} other {# months}}",
     "runwayOut": "Cash runs out in month {month}",
@@ -1004,7 +1009,8 @@
       "negative_contribution": "Each customer costs more to serve than they pay (after revenue-based fees): growth makes losses bigger.",
       "runway_before_break_even": "The cash runs out before the business breaks even: plan funding or cut costs.",
       "zero_amount_rows": "Some cost rows are 0 — fill them in or remove them.",
-      "zero_churn": "Churn is 0%: no customer ever leaves, which flatters every number."
+      "zero_churn": "Churn is 0%: no customer ever leaves, which flatters every number.",
+      "operating_loss_remains": "The business is still losing money in year 3. Funding covers the losses but doesn't make the venture sustainable."
     },
     "chartsTitle": "36-month projection",
     "cashChartTitle": "Cash balance",
@@ -1097,7 +1103,23 @@
     "notesTitle": "Assumptions to verify",
     "taxNote": "Tax is simplified: the tax rate applied to each profitable month.",
     "basedOn": "Based on your answers and research up to {date}.",
-    "disclaimer": "Inputs drafted by AI on {date}; every figure is calculated by the app from the inputs shown. Not financial advice."
+    "disclaimer": "Inputs drafted by AI on {date}; every figure is calculated by the app from the inputs shown. Not financial advice.",
+    "minimumReserve": "Minimum cash reserve",
+    "unit": {
+      "title": "Unit economics (per customer-month)",
+      "contribution": "Contribution",
+      "margin": "Contribution margin",
+      "ltv": "Lifetime value (contribution)",
+      "payback": "CAC payback",
+      "ltvToCac": "LTV / CAC",
+      "months": "{months} months",
+      "limitations": {
+        "price_not_positive": "Price is 0 or less, so margin is n/a.",
+        "contribution_not_positive": "Each customer contributes nothing or loses money, so LTV and payback are n/a.",
+        "zero_churn": "Churn is 0%, so lifetime value is n/a.",
+        "zero_cac": "Acquisition cost is 0, so payback and LTV/CAC are n/a."
+      }
+    }
   },
   "MarketingPlan": {
     "title": "Your marketing plan",
@@ -1677,5 +1699,168 @@
       "too_many_sources": "An organization can have up to 10 sources.",
       "forbidden": "Only an organization owner or admin can do this."
     }
+  },
+  "Evidence": {
+    "workspaceTitle": "Evidence & hypotheses",
+    "workspaceIntro": "Write down testable claims and the evidence for and against them. Only reviewed evidence from real people or real behaviour can validate a claim — persona chats and AI drafts are practice.",
+    "ledgerTitle": "Evidence ledger",
+    "ledgerRule": "An evidence record's origin is fixed when it's created and can never be changed. Synthetic and AI evidence is always labelled as such.",
+    "originLabel": "Where it comes from",
+    "observedAt": "Observed on",
+    "sampleSize": "Sample size",
+    "statement": "What you observed or learned",
+    "method": "How it was gathered",
+    "sourceUrl": "Source link (optional)",
+    "addEvidence": "Add evidence",
+    "noEvidence": "No evidence recorded yet.",
+    "saveFailed": "Couldn't save. Please try again.",
+    "qualifies": "Counts as validation",
+    "doesNotQualify": "doesn't count as validation",
+    "sampleN": "n = {n}",
+    "markReviewed": "Mark reviewed",
+    "reject": "Reject",
+    "withdraw": "Withdraw",
+    "linkTo": "Link to hypothesis…",
+    "polarityLabel": "Relationship",
+    "link": "Link",
+    "alreadyLinked": "This evidence is already linked to that hypothesis.",
+    "groups": {
+      "real": "Real",
+      "synthetic": "Synthetic",
+      "ai": "AI",
+      "secondary": "Secondary",
+      "estimate": "Estimate"
+    },
+    "origins": {
+      "direct_interview": "Interview",
+      "survey": "Survey",
+      "observed_behavior": "Observed behaviour",
+      "transaction": "Payment / commitment",
+      "operational_measurement": "Operational measurement",
+      "secondary_source": "Published source",
+      "student_estimate": "Your estimate",
+      "synthetic_dialogue": "Persona chat",
+      "ai_assumption": "AI assumption",
+      "ai_derived": "AI analysis"
+    },
+    "review": {
+      "unreviewed": "Not reviewed",
+      "reviewed": "Reviewed",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "polarity": {
+      "supports": "Supports",
+      "contradicts": "Contradicts",
+      "contextualizes": "Context"
+    },
+    "registryTitle": "Hypotheses (riskiest first)",
+    "backlogBasis": "Ranked by impact × uncertainty (1–25); untested hypotheses first.",
+    "claim": "Claim",
+    "fields": {
+      "metric": "Metric",
+      "threshold": "Pass threshold",
+      "falsification_condition": "What would prove it wrong",
+      "impact": "Impact (1–5)",
+      "uncertainty": "Uncertainty (1–5)"
+    },
+    "addHypothesis": "Add hypothesis",
+    "noHypotheses": "No hypotheses yet.",
+    "riskScore": "Risk {score}",
+    "versionN": "v{n}",
+    "gaps": "Needs before testing: {fields}",
+    "states": {
+      "draft": "Draft",
+      "ready_to_test": "Ready to test",
+      "testing": "Testing",
+      "supported": "Supported",
+      "contradicted": "Contradicted",
+      "inconclusive": "Inconclusive",
+      "stale": "Stale — re-check"
+    },
+    "moveTo": {
+      "draft": "Back to draft",
+      "ready_to_test": "Register for testing",
+      "testing": "Start testing",
+      "supported": "Mark supported",
+      "contradicted": "Mark contradicted",
+      "inconclusive": "Mark inconclusive",
+      "stale": "Mark stale"
+    },
+    "revise": "Revise",
+    "revisionReason": "Why are you revising it?",
+    "revisionNote": "The earlier version and its evidence are kept. The revised claim goes back to draft.",
+    "saveRevision": "Save new version",
+    "reasons": {
+      "missing": "Add a {field} first.",
+      "transition_not_allowed": "That step isn't possible from the current state.",
+      "no_qualifying_supporting_evidence": "Link reviewed evidence from real customers (not a persona chat or AI draft) that supports it.",
+      "no_qualifying_contradicting_evidence": "Link reviewed evidence from real customers that contradicts it."
+    }
+  },
+  "Decision": {
+    "title": "Decision and roadmap",
+    "intro": "This decision is yours. The summary below is calculated from your current evidence; the AI doesn't make or approve the decision.",
+    "submitted": "Decision submitted on {date}. The evidence it rested on was frozen with it (ref. {hash}).",
+    "dossierFailed": "Couldn't load the decision summary. Please try again.",
+    "choiceLegend": "Your decision",
+    "choices": {
+      "proceed_pilot": "Proceed with a scoped pilot",
+      "validate_further": "Validate further",
+      "pivot": "Pivot",
+      "hold": "Hold",
+      "stop": "Stop"
+    },
+    "choiceHints": {
+      "proceed_pilot": "Run a small, bounded real-world pilot.",
+      "validate_further": "Keep testing the riskiest assumptions before committing.",
+      "pivot": "Change the customer, problem or solution and test again.",
+      "hold": "Pause without abandoning — no launch commitment.",
+      "stop": "End the venture and keep what you learned."
+    },
+    "rationale": "Why is this the right decision now? Cite the evidence it rests on.",
+    "rationaleHint": "At least {min} characters ({count} so far).",
+    "residualRisks": "What risks and uncertainties remain?",
+    "evidenceLegend": "Evidence this decision rests on",
+    "roadmapTitle": "Next steps",
+    "roadmap": {
+      "task": "Task",
+      "owner": "Owner",
+      "due": "Due date",
+      "cost": "Cost",
+      "success": "How you'll know it worked",
+      "add": "Add a step",
+      "remove": "Remove step"
+    },
+    "saveDraft": "Save draft",
+    "submit": "Submit decision",
+    "saved": "Saved",
+    "saveFailed": "Couldn't save the decision. Please try again.",
+    "reasons": {
+      "no_critical_experiments": "No critical experiment is planned in Stage 12 yet.",
+      "critical_experiments_not_passed": "Not every critical experiment in Stage 12 has passed.",
+      "no_qualifying_real_evidence": "There's no reviewed evidence from real customers yet (persona chats and AI drafts don't count).",
+      "choice_required": "Choose a decision.",
+      "rationale_too_short": "Explain your rationale in at least 50 characters."
+    },
+    "dossier": {
+      "stages": "Stages completed",
+      "dfv": "DFV rubric score",
+      "rubricNote": "A rubric score, not a probability of success",
+      "notAssessed": "Not assessed",
+      "experiments": "Experiments passed",
+      "experimentCounts": "{passed} of {total}",
+      "notRun": "{n} not run",
+      "evidence": "Validating evidence",
+      "qualifyingOf": "{qualifying} of {total}",
+      "seed": "Minimum seed capital"
+    },
+    "warnings": {
+      "operating_loss_remains": "The business still loses money in year 3. Funding the losses doesn't make it sustainable.",
+      "seed_not_covered": "The planned raise doesn't cover the minimum seed capital.",
+      "contradicting_evidence": "Some evidence contradicts your hypotheses — weigh it in your rationale.",
+      "stale_hypotheses": "Some hypotheses are stale because the evidence behind them changed."
+    },
+    "contradictions": "Contradicting evidence"
   }
 }

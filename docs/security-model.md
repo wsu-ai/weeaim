@@ -35,6 +35,14 @@ Four tiers with different model-handling rules:
   forced RLS policy. They are reached only through endpoints that check the
   venture is visible to the caller's organization and that the persona
   belongs to it (`tests/test_personas.py`).
+- The evidence ledger and hypothesis registry each carry `organization_id` under a forced RLS policy. The tables are `evidence_records`, `hypotheses`, `hypothesis_versions` and `evidence_links`.
+  - Endpoints load the venture in the caller's organization scope, then match every evidence, hypothesis or link ID to that venture.
+  - Composite foreign keys stop a link from joining records of two different ventures.
+  - Two organizations can't see or reach each other's records, through the API or through raw queries (`tests/test_evidence_ledger.py`, `tests/test_hypotheses.py`).
+- Evidence integrity is enforced in the database, not only in app code:
+  - A trigger rejects any change to an evidence record's `origin`, `venture_id` or `organization_id`, and the API audits an attempted origin change.
+  - Triggers reject UPDATE on `hypothesis_versions` and `evidence_links`.
+  - Synthetic (persona) evidence can't be relabelled as real.
 - Stage AI agent runs (`agent_runs`, `agent_run_steps`) carry
   `organization_id` under a forced RLS policy (`tests/test_agents.py`). A run
   executes in the background in **its own session as the RLS-scoped app role

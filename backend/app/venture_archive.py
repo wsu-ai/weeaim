@@ -21,6 +21,9 @@ from app.models import (
     AgentRunStep,
     AIRun,
     Document,
+    EvidenceLink,
+    EvidenceRecord,
+    HypothesisVersion,
     IdeaVersion,
     PersonaMessage,
     Venture,
@@ -31,6 +34,10 @@ from app.models import (
 from app.models.agent import ACTIVE_STATUSES
 
 EXPORT_FORMAT = "weeaim.venture_archive.v1"
+
+
+def _iso_date(value) -> str | None:
+    return value.isoformat() if value else None
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -140,6 +147,26 @@ async def export_venture(session: AsyncSession, venture: Venture) -> dict:
             {"stage": r.stage_slug, "status": r.status, "proposed_answers": r.proposed_answers,
              "created_at": _iso(r.created_at), "steps": steps.get(r.id, [])}
             for r in agent_runs
+        ],
+        # Evidence keeps its fixed origin in the export, so synthetic records
+        # stay labeled synthetic outside the app too (SRS E01-01).
+        "evidence": [
+            {"id": str(e.id), "origin": e.origin, "review_state": e.review_state, "statement": e.statement,
+             "source_title": e.source_title, "source_url": e.source_url, "observed_at": _iso_date(e.observed_at),
+             "method": e.method, "sample_size": e.sample_size, "persona_id": e.persona_id,
+             "created_at": _iso(e.created_at)}
+            for e in await rows(EvidenceRecord, EvidenceRecord.created_at, EvidenceRecord.id)
+        ],
+        "hypothesis_versions": [
+            {"id": str(v.id), "hypothesis_id": str(v.hypothesis_id), "version": v.version_no, "claim": v.claim,
+             "metric": v.metric, "threshold": v.threshold, "falsification_condition": v.falsification_condition,
+             "impact": v.impact, "uncertainty": v.uncertainty, "created_at": _iso(v.created_at)}
+            for v in await rows(HypothesisVersion, HypothesisVersion.hypothesis_id, HypothesisVersion.version_no)
+        ],
+        "evidence_links": [
+            {"evidence_id": str(l.evidence_id), "hypothesis_version_id": str(l.hypothesis_version_id),
+             "polarity": l.polarity, "rationale": l.rationale}
+            for l in await rows(EvidenceLink, EvidenceLink.created_at, EvidenceLink.id)
         ],
         "documents": [
             {"filename": d.original_filename, "mime_type": d.mime_type, "size_bytes": d.size_bytes,
