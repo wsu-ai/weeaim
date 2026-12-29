@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.base import AIProvider
 from app.ai.schemas import IdeaInterpretation
+from app.access import READ_METHODS, venture_access, visible_ventures_filter
 from app.auth import AuthContext, find_membership, get_auth_context
 from app.db import get_session
 from app.deck import build_deck, deck_filename
@@ -37,7 +38,11 @@ router = APIRouter(prefix="/api/ventures", tags=["ventures"])
 
 
 async def _load_venture(
-    session: AsyncSession, auth: AuthContext, venture_id: uuid.UUID, allow_archived: bool = False
+    session: AsyncSession,
+    auth: AuthContext,
+    venture_id: uuid.UUID,
+    allow_archived: bool = False,
+    allow_faculty_write: bool = False,
 ) -> Venture:
     await set_current_organization(session, auth.organization_id)
     venture = await session.get(Venture, venture_id)
@@ -45,6 +50,13 @@ async def _load_venture(
     # An archived venture is hidden everywhere except the archive endpoints.
     if venture is None or (venture.archived_at is not None and not allow_archived):
         raise HTTPException(status_code=404, detail="Venture not found")
+    # Inside the organization: own team only; cohort faculty read-only
+    # (app/access.py). Not visible looks the same as not existing.
+    access = await venture_access(session, auth, venture)
+    if access == "none":
+        raise HTTPException(status_code=404, detail="Venture not found")
+    if access == "faculty_read" and auth.method not in READ_METHODS and not allow_faculty_write:
+        raise HTTPException(status_code=403, detail="faculty_read_only")
     return venture
 
 
@@ -99,7 +111,11 @@ async def list_ventures(
     """The organization's ventures with their saved progress, most recently
     worked on first -- how a returning user finds their earlier work."""
     await set_current_organization(session, auth.organization_id)
-    ventures = (await session.execute(select(Venture).where(Venture.archived_at.is_(None)))).scalars().all()
+    query = select(Venture).where(Venture.archived_at.is_(None))
+    visible = await visible_ventures_filter(session, auth)
+    if visible is not None:
+        query = query.where(visible)
+    ventures = (await session.execute(query)).scalars().all()
     total_stages = (await session.execute(select(func.count()).select_from(WizardStage))).scalar_one()
     responses = (
         await session.execute(

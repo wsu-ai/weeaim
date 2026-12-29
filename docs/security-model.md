@@ -57,6 +57,19 @@ Four tiers with different model-handling rules:
   - Composite foreign keys keep versions, observations and the evidence they cite in one venture.
   - Versions, observations and assessments are append-only (UPDATE rejected by trigger).
   - `dfv_rubric_versions` is shared reference data that the app roles can only read.
+- **Access inside an organization** (`app/access.py`, SRS WF-01 / E11-01). RLS keeps organizations apart; this server-side check keeps teams apart within one. It runs on every venture route through `routers/ventures.py:_load_venture`, in the venture list, and in the token-usage list.
+
+  | Who | Access |
+  |---|---|
+  | Org owner or admin | Every venture |
+  | Venture owner, or listed venture member | Full |
+  | Faculty of the venture's cohort | **Read-only**: any non-GET request returns 403, except posting faculty feedback |
+  | Anyone else | **404**, so a venture's existence isn't revealed |
+
+  - `tests/test_access.py` sweeps every `/api/ventures/{venture_id}…` route: a classmate never gets a success, and faculty never succeed on a write.
+- Cohorts, cohort roles and faculty feedback (`cohorts`, `cohort_members`, `faculty_feedback`) carry `organization_id` under forced RLS.
+  - Only org owners and admins manage cohorts, and they can add only existing organization members.
+  - Feedback is append-only (UPDATE rejected by trigger).
 - Stage AI agent runs (`agent_runs`, `agent_run_steps`) carry
   `organization_id` under a forced RLS policy (`tests/test_agents.py`). A run
   executes in the background in **its own session as the RLS-scoped app role

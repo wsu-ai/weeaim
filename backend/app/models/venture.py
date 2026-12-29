@@ -32,6 +32,8 @@ class Venture(Base, UUIDPKMixin, TimestampMixin):
     # Archived ventures keep every row (all stages, research, chats, files)
     # but are hidden everywhere until restored (see app/venture_archive.py).
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    # The cohort (course/term) the venture belongs to; FK in migration e6a1b3d8f402.
+    cohort_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
     archived_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )

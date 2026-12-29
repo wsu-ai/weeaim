@@ -71,6 +71,12 @@ export function RequireSession({ children }: { children: React.ReactNode }) {
           <Link href="/settings" className="text-muted-foreground hover:text-foreground">
             {t("settings")}
           </Link>
+          <Link href="/cohorts" className="text-muted-foreground hover:text-foreground">
+            {t("cohorts")}
+          </Link>
+          <Link href="/review" className="text-muted-foreground hover:text-foreground">
+            {t("review")}
+          </Link>
           {isAdmin(session) && (
             <Link href="/admin/signups" className="text-muted-foreground hover:text-foreground">
               {t("admin")}

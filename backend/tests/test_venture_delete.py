@@ -293,7 +293,7 @@ async def test_other_members_cannot_delete_and_nothing_is_lost(world, storage_di
         before = await child_counts(org, venture_id)
 
         response = await archive(c, venture_id, org.headers(other_member))
-        assert response.status_code == 403
+        assert response.status_code == 404  # team isolation: not visible to other members
         assert await child_counts(org, venture_id) == before
         assert any(storage_dir.rglob("*.txt"))
 
@@ -333,4 +333,6 @@ async def test_venture_list_says_who_can_delete(world, storage_dir):
 
         assert await can_delete(creator) is True
         assert await can_delete(admin) is True
-        assert await can_delete(other_member) is False
+        # Team isolation (SRS E11-01): other members don't see it at all.
+        listing = (await c.get("/api/ventures", headers=org.headers(other_member))).json()
+        assert venture_id not in [v["id"] for v in listing]

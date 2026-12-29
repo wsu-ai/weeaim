@@ -296,6 +296,10 @@ beforeEach(() => {
         return jsonResponse({ rule_version: "2027.1", summary: null, experiments: [] });
       }
       if (url.endsWith("/dfv-rubric")) return jsonResponse(null);
+      if (url.endsWith("/my-access")) {
+        return jsonResponse({ access: "full", read_only: false, can_give_feedback: false, cohort_id: null });
+      }
+      if (url.endsWith("/feedback") || url.endsWith("/api/cohorts")) return jsonResponse([]);
       if (url.endsWith("/api/ventures/venture-1")) {
         return jsonResponse({
           id: "venture-1",

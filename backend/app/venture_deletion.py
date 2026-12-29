@@ -18,6 +18,7 @@ from app.models import (
     Experiment,
     ExperimentObservation,
     ExperimentVersion,
+    FacultyFeedback,
     Document,
     DocumentChunk,
     EvidenceItem,
@@ -65,6 +66,7 @@ async def delete_venture(session: AsyncSession, venture: Venture) -> list[str]:
         )
     )
     for model in (
+        FacultyFeedback,
         ExperimentObservation,  # before the versions and evidence they cite
         ExperimentVersion,
         Experiment,

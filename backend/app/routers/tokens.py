@@ -8,6 +8,8 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
+
+from app.access import visible_ventures_filter
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -63,6 +65,12 @@ async def _read(session: AsyncSession, auth: AuthContext) -> TokenUsageRead:
     # Every live venture appears, even before it has used any tokens.
     for venture in (await session.execute(select(Venture))).scalars():
         used.setdefault(venture.id, (venture.title, venture.archived_at, 0))
+    # Team isolation (SRS E11-01): members only see their own ventures here;
+    # the organization total stays visible to everyone.
+    visible = await visible_ventures_filter(session, auth)
+    if visible is not None:
+        allowed = set((await session.execute(select(Venture.id).where(visible))).scalars())
+        used = {vid: row for vid, row in used.items() if vid in allowed}
     ventures = sorted(
         (
             VentureTokens(venture_id=vid, title=title, archived=archived_at is not None, tokens=total)

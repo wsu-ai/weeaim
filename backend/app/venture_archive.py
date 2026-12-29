@@ -26,6 +26,7 @@ from app.models import (
     HypothesisVersion,
     IdeaVersion,
     PersonaMessage,
+    FacultyFeedback,
     DfvAssessment,
     Experiment,
     ExperimentObservation,
@@ -213,6 +214,10 @@ async def export_venture(session: AsyncSession, venture: Venture) -> dict:
             {"criterion": a.criterion, "rating": a.rating, "assessor_kind": a.assessor_kind, "reason": a.reason,
              "evidence_ids": [str(i) for i in a.evidence_ids], "created_at": _iso(a.created_at)}
             for a in await rows(DfvAssessment, DfvAssessment.created_at, DfvAssessment.id)
+        ],
+        "faculty_feedback": [
+            {"stage": f.stage_slug, "body": f.body, "created_at": _iso(f.created_at)}
+            for f in await rows(FacultyFeedback, FacultyFeedback.created_at, FacultyFeedback.id)
         ],
         "documents": [
             {"filename": d.original_filename, "mime_type": d.mime_type, "size_bytes": d.size_bytes,
