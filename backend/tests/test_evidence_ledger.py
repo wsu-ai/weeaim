@@ -22,6 +22,10 @@ from app.models import (
     Organization,
     Respondent,
     Risk,
+    DfvAssessment,
+    Experiment,
+    ExperimentObservation,
+    ExperimentVersion,
 )
 from app.tenancy import set_current_organization
 from tests.test_idea_research import Tenants, client, headers
@@ -36,7 +40,10 @@ class LedgerTenants(Tenants):
             async with async_session() as session:
                 org = (await session.execute(select(Organization).where(Organization.slug == org_slug))).scalar_one()
                 await set_current_organization(session, org.id)
-                for model in (EvidenceLink, HypothesisVersion, Hypothesis, EvidenceRecord, Consent, Respondent, Risk):
+                for model in (
+                    ExperimentObservation, ExperimentVersion, Experiment, DfvAssessment,
+                    EvidenceLink, HypothesisVersion, Hypothesis, EvidenceRecord, Consent, Respondent, Risk,
+                ):
                     await session.execute(delete(model).where(model.organization_id == org.id))
                 await session.commit()
         await super().cleanup()

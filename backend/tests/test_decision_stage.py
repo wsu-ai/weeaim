@@ -10,7 +10,7 @@ from app.db import async_session
 from app.models import Organization, WizardResponse, WizardStage
 from app.tenancy import set_current_organization
 from tests.test_evidence_ledger import add_evidence, evidence_url, tenants  # noqa: F401
-from tests.test_gates import CRITICAL_RISK, make_passing_venture
+from tests.test_gates import CRITICAL_RISK, make_passing_venture, registered_experiment
 from tests.test_idea_research import client, headers
 
 SLUG = "decision_roadmap"
@@ -87,13 +87,13 @@ async def test_proceed_is_blocked_without_passed_critical_tests_or_real_evidence
 async def test_failed_critical_test_still_blocks_proceed(tenants):
     org_slug, email, venture_id = await tenants.make()
     h = headers(org_slug, email)
-    await seed_validation_plan(org_slug, venture_id, "inconclusive")
     async with client() as c:
-        await reviewed_interview(c, venture_id, h)
+        # Too small a sample: inconclusive, not a pass (SRS E08-02).
+        experiment = await registered_experiment(c, venture_id, h, value=4, sample_n=2, complete=False)
         dossier = (await c.get(f"/api/ventures/{venture_id}/decision-dossier", headers=h)).json()
     assert "critical_experiments_not_passed" in dossier["choices"]["proceed_pilot"]["reasons"]
     assert "no_qualifying_real_evidence" not in dossier["choices"]["proceed_pilot"]["reasons"]
-    assert dossier["experiments"]["critical"] == [{"id": "e1", "title": "Concierge pilot", "outcome": "inconclusive"}]
+    assert [(c["key"], c["outcome"]) for c in dossier["experiments"]["critical"]] == [(experiment["key"], "inconclusive")]
 
 
 @pytest.mark.asyncio(loop_scope="session")
@@ -120,7 +120,7 @@ async def test_proceed_with_passed_tests_and_real_evidence_freezes_the_dossier(t
     assert submitted.status_code == 200 and submitted.json()["status"] == "completed"
     assert len(body["dossier_hash"]) == 64 and body["dossier_hash"] != "forged"
     assert body["dossier_snapshot"]["choices"]["proceed_pilot"]["available"] is True
-    assert body["dossier_snapshot"]["evidence"]["qualifying"] == 4  # three gate claims + the cited interview
+    assert body["dossier_snapshot"]["evidence"]["qualifying"] == 5  # three claims, the pilot log, the cited interview
     # The gate checks are frozen with the decision (E04-02).
     snapshot_gates = {g["id"]: g["state"] for g in body["dossier_snapshot"]["gates"]["gates"]}
     assert all(snapshot_gates[g] == "passed" for g in ("G1", "G2", "G3", "G4", "G5"))

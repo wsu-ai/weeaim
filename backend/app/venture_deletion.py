@@ -14,6 +14,10 @@ from app.models import (
     AgentRun,
     AgentRunStep,
     AIRun,
+    DfvAssessment,
+    Experiment,
+    ExperimentObservation,
+    ExperimentVersion,
     Document,
     DocumentChunk,
     EvidenceItem,
@@ -61,6 +65,10 @@ async def delete_venture(session: AsyncSession, venture: Venture) -> list[str]:
         )
     )
     for model in (
+        ExperimentObservation,  # before the versions and evidence they cite
+        ExperimentVersion,
+        Experiment,
+        DfvAssessment,
         EvidenceLink,  # before the evidence and hypothesis versions they join
         HypothesisVersion,
         Hypothesis,

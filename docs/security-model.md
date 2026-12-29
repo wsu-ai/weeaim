@@ -52,6 +52,11 @@ Four tiers with different model-handling rules:
   - The UI tells founders not to enter identifying details.
   - Email invitations to respondents wait for institutional privacy approval (SRS NFR-02).
 - **Consent history is immutable.** A trigger rejects any update to a consent except recording its withdrawal once. Withdrawal cascades to the evidence that rests on it.
+- The experiment registry and DFV assessments carry `organization_id` under forced RLS.
+  - The tables are `experiments`, `experiment_versions`, `experiment_observations` and `dfv_assessments`.
+  - Composite foreign keys keep versions, observations and the evidence they cite in one venture.
+  - Versions, observations and assessments are append-only (UPDATE rejected by trigger).
+  - `dfv_rubric_versions` is shared reference data that the app roles can only read.
 - Stage AI agent runs (`agent_runs`, `agent_run_steps`) carry
   `organization_id` under a forced RLS policy (`tests/test_agents.py`). A run
   executes in the background in **its own session as the RLS-scoped app role

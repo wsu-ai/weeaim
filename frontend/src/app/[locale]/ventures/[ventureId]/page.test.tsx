@@ -292,6 +292,10 @@ beforeEach(() => {
       if (url.endsWith("/decision-dossier")) return jsonResponse(DOSSIER);
       if (url.endsWith("/gates")) return jsonResponse({ policy_version: "2027.1", faculty_review: "not_configured", gates: [] });
       if (url.endsWith("/risks") || url.endsWith("/respondents")) return jsonResponse([]);
+      if (url.endsWith("/experiments")) {
+        return jsonResponse({ rule_version: "2027.1", summary: null, experiments: [] });
+      }
+      if (url.endsWith("/dfv-rubric")) return jsonResponse(null);
       if (url.endsWith("/api/ventures/venture-1")) {
         return jsonResponse({
           id: "venture-1",

@@ -41,7 +41,7 @@ const GATE_STYLE: Record<GateState, string> = {
 export function useValidationRefresh(ventureId: string) {
   const queryClient = useQueryClient();
   return () => {
-    for (const key of ["evidence", "hypotheses", "decision-dossier", "gates", "risks", "respondents"]) {
+    for (const key of ["evidence", "hypotheses", "decision-dossier", "gates", "risks", "respondents", "experiments", "dfv-rubric"]) {
       queryClient.invalidateQueries({ queryKey: [key, ventureId] });
     }
   };

@@ -80,13 +80,48 @@ async def supported_hypothesis(c, venture_id, h, stage: str, origin: str = "dire
     return hypothesis
 
 
+PROTOCOL = {
+    "title": "Concierge pilot",
+    "metric": "Landlords who keep using the service after 4 weeks",
+    "unit": "landlords",
+    "comparator": "at_least",
+    "pass_threshold": 3,
+    "fail_threshold": 1,
+    "sample_size": 5,
+    "stop_rule": "Stop early if a safety incident occurs",
+    "critical": True,
+}
+
+
+async def registered_experiment(
+    c, venture_id, h, value: float | None = None, sample_n: int = 5, complete: bool = True, **overrides
+) -> dict:
+    """A registered experiment; with a value, a qualifying observation backed
+    by a reviewed, consented interview, and (if complete) completed."""
+    base = f"/api/ventures/{venture_id}/experiments"
+    experiment = (await c.post(base, json={**PROTOCOL, **overrides}, headers=h)).json()
+    for state in ("registered", "running"):
+        moved = await c.post(f"{base}/{experiment['id']}/transition", json={"to": state}, headers=h)
+        assert moved.status_code == 200, moved.text
+        experiment = moved.json()
+    if value is not None:
+        record = await add_evidence(c, venture_id, h, statement="Pilot result log")
+        await c.post(evidence_url(venture_id, f"/{record['id']}/review"), json={"state": "reviewed"}, headers=h)
+        observed = await c.post(
+            f"{base}/{experiment['id']}/observations",
+            json={"evidence_id": record["id"], "value": value, "sample_n": sample_n}, headers=h,
+        )
+        assert observed.status_code == 201, observed.text
+        experiment = observed.json()
+        if complete:
+            done = await c.post(f"{base}/{experiment['id']}/transition", json={"to": "completed"}, headers=h)
+            assert done.status_code == 200, done.text
+            experiment = done.json()
+    return experiment
+
+
 PASSING_STAGES = {
     "mvp": ({"build_plan": "Concierge desk run by the founders", "test_plan": "4-week pilot with 5 landlords"}, None, "completed"),
-    "validation_plan": (
-        {"experiment_outcomes": {"e1": "passed"}, "decision_signal": "proceed"},
-        {"experiments": [{"id": "e1", "title": "Concierge pilot", "critical": True}]},
-        "completed",
-    ),
     "financial_analysis": (
         {"projection": {"metrics": {"currency": "USD", "seed_required": 0, "seed_covered_by_planned_raise": True},
                         "warnings": []}},
@@ -97,12 +132,15 @@ PASSING_STAGES = {
 }
 
 
-async def make_passing_venture(c, org_slug: str, venture_id, h, stages: dict | None = None) -> None:
+async def make_passing_venture(
+    c, org_slug: str, venture_id, h, stages: dict | None = None, experiment_value: float = 4
+) -> None:
     """Data that passes G1-G5: real, reviewed, consented evidence behind the
-    problem, customer and value claims, plus MVP, experiments, finance and
-    a reconciled marketing budget."""
+    problem, customer and value claims, a registered critical experiment
+    with a real passing observation, MVP, finance and a reconciled budget."""
     for stage in ("problem_definition", "customer_definition", "value_proposition"):
         await supported_hypothesis(c, venture_id, h, stage)
+    await registered_experiment(c, venture_id, h, value=experiment_value)
     await seed_responses(org_slug, venture_id, stages or PASSING_STAGES)
 
 
@@ -212,11 +250,6 @@ async def test_failed_experiment_marketing_overspend_and_contradictions(tenants)
     h = headers(org_slug, email)
     stages = {
         **PASSING_STAGES,
-        "validation_plan": (
-            {"experiment_outcomes": {"e1": "failed"}},
-            {"experiments": [{"id": "e1", "title": "Pilot", "critical": True}]},
-            "completed",
-        ),
         "marketing_plan": ({}, {"budget": {"over_projection": True}}, "completed"),
         "financial_analysis": (
             {"projection": {"metrics": {"seed_required": 50000, "seed_covered_by_planned_raise": False}}},
@@ -224,7 +257,7 @@ async def test_failed_experiment_marketing_overspend_and_contradictions(tenants)
         ),
     }
     async with client() as c:
-        await make_passing_venture(c, org_slug, venture_id, h, stages)
+        await make_passing_venture(c, org_slug, venture_id, h, stages, experiment_value=0)  # fails the pilot
         # A reviewed, real contradiction on a supported hypothesis.
         hypotheses = (await c.get(f"/api/ventures/{venture_id}/hypotheses", headers=h)).json()
         against = await add_evidence(c, venture_id, h, statement="Uses one trusted contractor; no problem.")
