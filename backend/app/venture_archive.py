@@ -26,6 +26,9 @@ from app.models import (
     HypothesisVersion,
     IdeaVersion,
     PersonaMessage,
+    Consent,
+    Respondent,
+    Risk,
     Venture,
     WizardResponse,
     WizardResponseRevision,
@@ -167,6 +170,22 @@ async def export_venture(session: AsyncSession, venture: Venture) -> dict:
             {"evidence_id": str(l.evidence_id), "hypothesis_version_id": str(l.hypothesis_version_id),
              "polarity": l.polarity, "rationale": l.rationale}
             for l in await rows(EvidenceLink, EvidenceLink.created_at, EvidenceLink.id)
+        ],
+        # Respondents are pseudonymous (codes only); consent history and the
+        # risk register travel with the venture.
+        "respondents": [
+            {"id": str(r.id), "code": r.code, "segment": r.segment, "eligibility": r.eligibility}
+            for r in await rows(Respondent, Respondent.number)
+        ],
+        "consents": [
+            {"respondent_id": str(c.respondent_id), "purpose": c.purpose, "scope": c.scope,
+             "captured_at": _iso(c.captured_at), "withdrawn_at": _iso(c.withdrawn_at)}
+            for c in await rows(Consent, Consent.captured_at, Consent.id)
+        ],
+        "risks": [
+            {"title": r.title, "lens": r.lens, "category": r.category, "severity": r.severity,
+             "residual_severity": r.residual_severity, "mitigation": r.mitigation, "status": r.status}
+            for r in await rows(Risk, Risk.created_at, Risk.id)
         ],
         "documents": [
             {"filename": d.original_filename, "mime_type": d.mime_type, "size_bytes": d.size_bytes,

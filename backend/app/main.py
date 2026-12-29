@@ -17,6 +17,8 @@ from app.routers import (
     external_sources,
     hypotheses,
     learning,
+    respondents,
+    risks,
     personas,
     reports,
     tokens,
@@ -99,6 +101,8 @@ app.include_router(documents.router)
 app.include_router(reports.router)
 app.include_router(evidence.router)
 app.include_router(hypotheses.router)
+app.include_router(risks.router)
+app.include_router(respondents.router)
 
 
 @app.get("/health")

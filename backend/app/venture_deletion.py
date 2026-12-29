@@ -23,6 +23,9 @@ from app.models import (
     HypothesisVersion,
     IdeaVersion,
     PersonaMessage,
+    Respondent,
+    Risk,
+    Consent,
     Venture,
     VentureAsset,
     VentureMember,
@@ -61,7 +64,10 @@ async def delete_venture(session: AsyncSession, venture: Venture) -> list[str]:
         EvidenceLink,  # before the evidence and hypothesis versions they join
         HypothesisVersion,
         Hypothesis,
-        EvidenceRecord,
+        EvidenceRecord,  # before the consents and respondents it references
+        Consent,
+        Respondent,
+        Risk,
         AgentRun,  # AI agent runs (their steps are deleted above)
         DocumentChunk,  # the search vectors
         Document,

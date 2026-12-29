@@ -290,6 +290,8 @@ beforeEach(() => {
       if (url.endsWith("/evidence")) return jsonResponse([]);
       if (url.endsWith("/hypotheses/backlog")) return jsonResponse({ basis: "impact x uncertainty", items: [] });
       if (url.endsWith("/decision-dossier")) return jsonResponse(DOSSIER);
+      if (url.endsWith("/gates")) return jsonResponse({ policy_version: "2027.1", faculty_review: "not_configured", gates: [] });
+      if (url.endsWith("/risks") || url.endsWith("/respondents")) return jsonResponse([]);
       if (url.endsWith("/api/ventures/venture-1")) {
         return jsonResponse({
           id: "venture-1",
@@ -597,7 +599,11 @@ describe("VentureWizardPage", () => {
     completeStageOne();
     const valueProp = stages.find((s) => s.slug === "value_proposition")!;
     valueProp.status = "needs_revision";
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(stages)));
+    // Only the stage list matters here; every other panel gets an empty answer.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => (url.endsWith("/stages") ? jsonResponse(stages) : jsonResponse([]))),
+    );
 
     renderPage();
 

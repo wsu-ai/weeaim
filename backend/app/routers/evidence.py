@@ -18,7 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import AuthContext, get_auth_context
 from app.db import get_session
 from app.evidence import ledger
-from app.models import AuditLog, EvidenceLink, EvidenceRecord, Hypothesis, Venture
+from app.evidence import respondents as respondent_rules
+from app.models import AuditLog, Consent, EvidenceLink, EvidenceRecord, Hypothesis, Respondent, Venture
 from app.routers.personas import _venture_and_persona
 from app.routers.ventures import _load_venture
 from app.tenancy import set_current_organization
@@ -48,6 +49,9 @@ class EvidenceFields(BaseModel):
     geography: str | None = Field(default=None, max_length=200)
     method: str | None = Field(default=None, max_length=300)
     sample_size: int | None = Field(default=None, ge=0)
+    # The pseudonymous respondent and consent an interview rests on (E03).
+    respondent_id: uuid.UUID | None = None
+    consent_id: uuid.UUID | None = None
 
 
 class EvidenceCreate(EvidenceFields):
@@ -66,6 +70,8 @@ class EvidenceUpdate(BaseModel):
     geography: str | None = Field(default=None, max_length=200)
     method: str | None = Field(default=None, max_length=300)
     sample_size: int | None = Field(default=None, ge=0)
+    respondent_id: uuid.UUID | None = None
+    consent_id: uuid.UUID | None = None
     # Optimistic concurrency: the row_version the client last saw.
     expected_row_version: int | None = None
     # Present only so an attempt to change origin is caught and audited.
@@ -110,6 +116,8 @@ class EvidenceRead(BaseModel):
     method: str | None
     sample_size: int | None
     persona_id: str | None
+    respondent_id: uuid.UUID | None
+    consent_id: uuid.UUID | None
     derived_from_id: uuid.UUID | None
     review_note: str | None
     reviewed_at: datetime | None
@@ -146,6 +154,8 @@ def evidence_read(record: EvidenceRecord) -> EvidenceRead:
         method=record.method,
         sample_size=record.sample_size,
         persona_id=record.persona_id,
+        respondent_id=record.respondent_id,
+        consent_id=record.consent_id,
         derived_from_id=record.derived_from_id,
         review_note=record.review_note,
         reviewed_at=record.reviewed_at,
@@ -179,6 +189,25 @@ async def _load_evidence(session: AsyncSession, venture: Venture, evidence_id: u
     if record is None or record.venture_id != venture.id:
         raise HTTPException(status_code=404, detail="Evidence not found")
     return record
+
+
+async def _check_respondent(
+    session: AsyncSession, venture: Venture, respondent_id: uuid.UUID | None, consent_id: uuid.UUID | None
+) -> None:
+    """A linked respondent must be this venture's; a linked consent must be
+    that respondent's and still active."""
+    if consent_id is not None and respondent_id is None:
+        raise HTTPException(status_code=422, detail="consent_needs_respondent")
+    if respondent_id is not None:
+        respondent = await session.get(Respondent, respondent_id)
+        if respondent is None or respondent.venture_id != venture.id:
+            raise HTTPException(status_code=404, detail="Respondent not found")
+    if consent_id is not None:
+        consent = await session.get(Consent, consent_id)
+        if consent is None or consent.respondent_id != respondent_id:
+            raise HTTPException(status_code=404, detail="Consent not found")
+        if consent.withdrawn_at is not None:
+            raise HTTPException(status_code=409, detail="consent_withdrawn")
 
 
 async def _save_new(session: AsyncSession, auth: AuthContext, record: EvidenceRecord) -> EvidenceRead:
@@ -215,6 +244,7 @@ async def create_evidence(
     session: AsyncSession = Depends(get_session),
 ) -> EvidenceRead:
     venture = await _load_venture(session, auth, venture_id)
+    await _check_respondent(session, venture, payload.respondent_id, payload.consent_id)
     record = EvidenceRecord(
         organization_id=auth.organization_id,
         venture_id=venture.id,
@@ -276,6 +306,11 @@ async def update_evidence(
     changes = payload.model_dump(exclude_unset=True, exclude={"expected_row_version", "origin"})
     if not changes:
         return evidence_read(record)
+    if "respondent_id" in changes or "consent_id" in changes:
+        await _check_respondent(
+            session, venture,
+            changes.get("respondent_id", record.respondent_id), changes.get("consent_id", record.consent_id),
+        )
     for field, value in changes.items():
         setattr(record, field, value)
     record.row_version += 1
@@ -303,6 +338,11 @@ async def review_evidence(
     record = await _load_evidence(session, venture, evidence_id)
     if record.review_state == "withdrawn":
         raise HTTPException(status_code=409, detail="evidence_withdrawn")
+    if payload.state == "reviewed":
+        # An interview counts only with an eligible, consented respondent (E03).
+        problems = await respondent_rules.review_problems(session, record)
+        if problems:
+            raise HTTPException(status_code=409, detail={"detail": "review_refused", "problems": problems})
     record.review_state = payload.state
     record.review_note = payload.note
     record.reviewed_by = auth.user_id

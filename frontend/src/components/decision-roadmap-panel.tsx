@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { OriginBadge } from "@/components/evidence-workspace";
+import { GateBadges, gateReason } from "@/components/validation-panels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,8 +51,12 @@ export function DecisionRoadmapPanel({
   status: string;
 }) {
   const t = useTranslations("Decision");
+  const tGates = useTranslations("Gates");
   const format = useFormatter();
   const queryClient = useQueryClient();
+  // Gate codes ("gate_not_passed:G2") are explained by the Gates messages.
+  const reasonText = (code: string) =>
+    code.startsWith("gate_not_passed:") ? gateReason(tGates, code) : t.has(`reasons.${code}`) ? t(`reasons.${code}`) : code;
   const [answers, setAnswers] = useState<DecisionAnswers>(() => initialAnswers(savedAnswers));
   const dossierQuery = useQuery({ queryKey: ["decision-dossier", ventureId], queryFn: () => getDecisionDossier(ventureId) });
   const evidenceQuery = useQuery({ queryKey: ["evidence", ventureId], queryFn: () => listEvidence(ventureId) });
@@ -128,7 +133,7 @@ export function DecisionRoadmapPanel({
               {unavailable && option && (
                 <ul id={`choice-${choice}-reasons`} className="pl-6 text-xs text-amber-900" data-testid={`unavailable-${choice}`}>
                   {option.reasons.map((code) => (
-                    <li key={code}>{t(`reasons.${code}`)}</li>
+                    <li key={code}>{reasonText(code)}</li>
                   ))}
                 </ul>
               )}
@@ -221,7 +226,7 @@ export function DecisionRoadmapPanel({
           {reasons.length > 0 ? (
             <ul className="list-disc pl-5">
               {reasons.map((code) => (
-                <li key={code}>{t(`reasons.${code}`)}</li>
+                <li key={code}>{reasonText(code)}</li>
               ))}
             </ul>
           ) : (
@@ -298,6 +303,22 @@ function DossierSummary({ dossier }: { dossier: DecisionDossier }) {
             </li>
           ))}
         </ul>
+      )}
+      {dossier.gates && (
+        <div className="flex flex-col gap-1" data-testid="dossier-gates">
+          <p className="text-xs font-semibold">{t("dossier.gates", { version: dossier.gates.policy_version })}</p>
+          <GateBadges gates={dossier.gates.gates} />
+        </div>
+      )}
+      {dossier.risks && dossier.risks.blocking.length > 0 && (
+        <div role="alert" className="rounded-md border border-red-300 bg-red-50 p-2 text-xs text-red-900" data-testid="dossier-risks">
+          <p className="font-semibold">{t("blockingRisks")}</p>
+          <ul className="list-disc pl-4">
+            {dossier.risks.blocking.map((r) => (
+              <li key={r.id}>{r.title}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {dossier.contradictions.length > 0 && (
         <div className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-900">

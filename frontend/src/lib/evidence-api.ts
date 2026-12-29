@@ -83,6 +83,8 @@ export type Evidence = {
   method: string | null;
   sample_size: number | null;
   persona_id: string | null;
+  respondent_id: string | null;
+  consent_id: string | null;
   derived_from_id: string | null;
   review_note: string | null;
   reviewed_at: string | null;
@@ -100,6 +102,8 @@ export type EvidenceCreate = {
   geography?: string | null;
   method?: string | null;
   sample_size?: number | null;
+  respondent_id?: string | null;
+  consent_id?: string | null;
 };
 
 const base = (ventureId: string) => `/api/ventures/${ventureId}`;
@@ -178,6 +182,7 @@ export type HypothesisDetail = Hypothesis & { versions: HypothesisVersion[]; his
 
 export type HypothesisFields = {
   claim: string;
+  stage_slug?: string | null;
   segment?: string;
   metric?: string;
   threshold?: string;
@@ -251,6 +256,8 @@ export type DecisionDossier = {
     by_state: Partial<Record<HypothesisState, number>>;
     backlog: { key: string; claim: string; state: HypothesisState; risk_score: number }[];
   };
+  gates?: GatesResult;
+  risks?: { total: number; blocking: { id: string; title: string; lens: string; residual_severity: string; status: string }[] };
   contradictions: { hypothesis: string; evidence_id: string; statement: string; origin: string; qualifies: boolean }[];
   choices: Record<DecisionChoice, { available: boolean; reasons: string[] }>;
   warnings: string[];
@@ -264,3 +271,84 @@ export const saveDecision = (ventureId: string, answers: DecisionAnswers, comple
     method: "PUT",
     body: JSON.stringify({ answers, complete }),
   });
+
+// --- Gates, risk register, respondents (EEAIM v2.0 slice 2) ----------------------
+
+export type GateState = "passed" | "not_ready" | "blocked";
+export type Gate = {
+  id: "G1" | "G2" | "G3" | "G4" | "G5" | "G6";
+  key: string;
+  stages: string[];
+  state: GateState;
+  /** Failed predicates, e.g. "no_real_demand_evidence" or "gate_not_passed:G2". */
+  failed: string[];
+  evidence_ids?: string[];
+  risk_ids?: string[];
+  hypotheses?: string[];
+};
+export type GatesResult = { policy_version: string; faculty_review: "not_configured"; gates: Gate[] };
+
+export const getGates = (ventureId: string) => request<GatesResult>(`${base(ventureId)}/gates`);
+
+export const RISK_LENSES = ["purpose", "people", "profit", "planet", "partnerships"] as const;
+export const RISK_CATEGORIES = ["privacy", "safety", "discrimination", "financial", "partner", "other"] as const;
+export const SEVERITIES = ["low", "medium", "high", "critical"] as const;
+export const RISK_STATUSES = ["open", "mitigated", "accepted", "closed"] as const;
+
+export type RiskFields = {
+  title: string;
+  description: string;
+  stakeholder: string;
+  lens: (typeof RISK_LENSES)[number];
+  category: (typeof RISK_CATEGORIES)[number];
+  severity: (typeof SEVERITIES)[number];
+  residual_severity: (typeof SEVERITIES)[number];
+  mitigation: string;
+  owner: string;
+  status: (typeof RISK_STATUSES)[number];
+};
+export type Risk = RiskFields & { id: string; blocking: boolean; row_version: number; created_at: string; updated_at: string };
+
+export const listRisks = (ventureId: string) => request<Risk[]>(`${base(ventureId)}/risks`);
+export const createRisk = (ventureId: string, body: RiskFields) => post<Risk>(`${base(ventureId)}/risks`, body);
+export const updateRisk = (ventureId: string, riskId: string, body: RiskFields & { expected_row_version: number }) =>
+  request<Risk>(`${base(ventureId)}/risks/${riskId}`, { method: "PATCH", body: JSON.stringify(body) });
+
+export type Eligibility = "eligible" | "ineligible" | "unknown";
+export type Consent = {
+  id: string;
+  respondent_id: string;
+  purpose: string;
+  scope: string;
+  instrument_version: string;
+  captured_at: string;
+  withdrawn_at: string | null;
+  withdrawal_note: string | null;
+  active: boolean;
+};
+export type Respondent = {
+  id: string;
+  code: string;
+  segment: string;
+  recruitment_channel: string;
+  eligibility: Eligibility;
+  eligibility_note: string;
+  consents: Consent[];
+  has_active_consent: boolean;
+  created_at: string;
+};
+
+export const listRespondents = (ventureId: string) => request<Respondent[]>(`${base(ventureId)}/respondents`);
+export const createRespondent = (
+  ventureId: string,
+  body: { segment?: string; recruitment_channel?: string; eligibility?: Eligibility },
+) => post<Respondent>(`${base(ventureId)}/respondents`, body);
+export const updateRespondent = (ventureId: string, respondentId: string, body: { eligibility: Eligibility; eligibility_note?: string }) =>
+  request<Respondent>(`${base(ventureId)}/respondents/${respondentId}`, { method: "PATCH", body: JSON.stringify(body) });
+export const recordConsent = (
+  ventureId: string,
+  respondentId: string,
+  body: { purpose: string; scope?: string; instrument_version?: string },
+) => post<Consent>(`${base(ventureId)}/respondents/${respondentId}/consents`, body);
+export const withdrawConsent = (ventureId: string, respondentId: string, consentId: string, note?: string) =>
+  post<Consent>(`${base(ventureId)}/respondents/${respondentId}/consents/${consentId}/withdraw`, { note: note ?? null });

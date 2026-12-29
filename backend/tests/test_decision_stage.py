@@ -10,6 +10,7 @@ from app.db import async_session
 from app.models import Organization, WizardResponse, WizardStage
 from app.tenancy import set_current_organization
 from tests.test_evidence_ledger import add_evidence, evidence_url, tenants  # noqa: F401
+from tests.test_gates import CRITICAL_RISK, make_passing_venture
 from tests.test_idea_research import client, headers
 
 SLUG = "decision_roadmap"
@@ -73,7 +74,9 @@ async def test_proceed_is_blocked_without_passed_critical_tests_or_real_evidence
         hold = await put(c, venture_id, h, {"choice": "hold", "rationale": RATIONALE}, complete=True)
     proceed = dossier["choices"]["proceed_pilot"]
     assert proceed["available"] is False
-    assert set(proceed["reasons"]) == {"no_critical_experiments", "no_qualifying_real_evidence"}
+    assert {"no_critical_experiments", "no_qualifying_real_evidence"} <= set(proceed["reasons"])
+    # Since slice 2, proceed also needs gates G1-G5 (SRS G6).
+    assert {f"gate_not_passed:G{n}" for n in range(1, 6)} <= set(proceed["reasons"])
     assert all(dossier["choices"][c]["available"] for c in ("validate_further", "pivot", "hold", "stop"))
     assert refused.status_code == 422
     assert refused.json()["detail"]["detail"] == "decision_choice_unavailable"
@@ -88,7 +91,8 @@ async def test_failed_critical_test_still_blocks_proceed(tenants):
     async with client() as c:
         await reviewed_interview(c, venture_id, h)
         dossier = (await c.get(f"/api/ventures/{venture_id}/decision-dossier", headers=h)).json()
-    assert dossier["choices"]["proceed_pilot"]["reasons"] == ["critical_experiments_not_passed"]
+    assert "critical_experiments_not_passed" in dossier["choices"]["proceed_pilot"]["reasons"]
+    assert "no_qualifying_real_evidence" not in dossier["choices"]["proceed_pilot"]["reasons"]
     assert dossier["experiments"]["critical"] == [{"id": "e1", "title": "Concierge pilot", "outcome": "inconclusive"}]
 
 
@@ -96,8 +100,8 @@ async def test_failed_critical_test_still_blocks_proceed(tenants):
 async def test_proceed_with_passed_tests_and_real_evidence_freezes_the_dossier(tenants):
     org_slug, email, venture_id = await tenants.make()
     h = headers(org_slug, email)
-    await seed_validation_plan(org_slug, venture_id, "passed")
     async with client() as c:
+        await make_passing_venture(c, org_slug, venture_id, h)
         record = await reviewed_interview(c, venture_id, h)
         answers = {
             "choice": "proceed_pilot",
@@ -116,7 +120,11 @@ async def test_proceed_with_passed_tests_and_real_evidence_freezes_the_dossier(t
     assert submitted.status_code == 200 and submitted.json()["status"] == "completed"
     assert len(body["dossier_hash"]) == 64 and body["dossier_hash"] != "forged"
     assert body["dossier_snapshot"]["choices"]["proceed_pilot"]["available"] is True
-    assert body["dossier_snapshot"]["evidence"]["qualifying"] == 1
+    assert body["dossier_snapshot"]["evidence"]["qualifying"] == 4  # three gate claims + the cited interview
+    # The gate checks are frozen with the decision (E04-02).
+    snapshot_gates = {g["id"]: g["state"] for g in body["dossier_snapshot"]["gates"]["gates"]}
+    assert all(snapshot_gates[g] == "passed" for g in ("G1", "G2", "G3", "G4", "G5"))
+    assert body["dossier_snapshot"]["gates"]["policy_version"] == "2027.1"
     assert body["evidence_ids"] == [record["id"]]  # unknown ids dropped
     assert body["roadmap_items"][0]["id"]  # assigned by the server
     assert len(revisions) >= 1  # the earlier draft is kept
@@ -142,3 +150,24 @@ async def test_dossier_is_tenant_isolated(tenants):
     async with client() as c:
         response = await c.get(f"/api/ventures/{venture_a}/decision-dossier", headers=headers(org_b, email_b))
     assert response.status_code == 404
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_critical_risk_blocks_proceed_but_hold_and_stop_stay_available(tenants):
+    """AT-06: an unresolved critical risk blocks a live pilot; hold/stop remain."""
+    org_slug, email, venture_id = await tenants.make()
+    h = headers(org_slug, email)
+    async with client() as c:
+        await make_passing_venture(c, org_slug, venture_id, h)
+        open_dossier = (await c.get(f"/api/ventures/{venture_id}/decision-dossier", headers=h)).json()
+        await c.post(f"/api/ventures/{venture_id}/risks", json=CRITICAL_RISK, headers=h)
+        dossier = (await c.get(f"/api/ventures/{venture_id}/decision-dossier", headers=h)).json()
+        refused = await put(c, venture_id, h, {"choice": "proceed_pilot", "rationale": RATIONALE}, complete=True)
+        stop = await put(c, venture_id, h, {"choice": "stop", "rationale": RATIONALE}, complete=True)
+    assert open_dossier["choices"]["proceed_pilot"]["available"] is True
+    reasons = dossier["choices"]["proceed_pilot"]["reasons"]
+    assert "critical_risk_unresolved" in reasons and "gate_not_passed:G3" in reasons
+    assert dossier["risks"]["blocking"][0]["title"] == CRITICAL_RISK["title"]
+    assert dossier["choices"]["hold"]["available"] and dossier["choices"]["stop"]["available"]
+    assert refused.status_code == 422
+    assert stop.status_code == 200 and stop.json()["status"] == "completed"

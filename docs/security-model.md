@@ -43,6 +43,15 @@ Four tiers with different model-handling rules:
   - A trigger rejects any change to an evidence record's `origin`, `venture_id` or `organization_id`, and the API audits an attempted origin change.
   - Triggers reject UPDATE on `hypothesis_versions` and `evidence_links`.
   - Synthetic (persona) evidence can't be relabelled as real.
+- The risk register, respondents and consents (`risks`, `respondents`, `consents`) carry `organization_id` under forced RLS.
+  - Composite foreign keys keep a consent with its respondent's venture.
+  - An evidence record can link only a respondent from its own venture, and only a consent that belongs to that respondent.
+  - Cross-organization access returns 404, and raw RLS queries return nothing (`tests/test_respondents.py`, `tests/test_gates.py`).
+- **No personal data about respondents.**
+  - Respondents are stored by code only. There are no name, email or phone columns, and the API rejects extra fields.
+  - The UI tells founders not to enter identifying details.
+  - Email invitations to respondents wait for institutional privacy approval (SRS NFR-02).
+- **Consent history is immutable.** A trigger rejects any update to a consent except recording its withdrawal once. Withdrawal cascades to the evidence that rests on it.
 - Stage AI agent runs (`agent_runs`, `agent_run_steps`) carry
   `organization_id` under a forced RLS policy (`tests/test_agents.py`). A run
   executes in the background in **its own session as the RLS-scoped app role

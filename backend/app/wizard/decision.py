@@ -8,8 +8,9 @@ makes and owns the decision (SRS S15-01/02, E09-01); no AI output can make
 or finalize it.
 
 "Proceed with a scoped pilot" is only available when every critical
-experiment has passed and at least one reviewed, real (non-synthetic)
-evidence record exists. Validate further, pivot, hold and stop are always
+experiment has passed, at least one reviewed, real (non-synthetic)
+evidence record exists, gates G1-G5 have passed and no critical risk is
+unresolved (app/evidence/gates.py). Validate further, pivot, hold and stop are always
 available. A planned raise funding the losses is never a reason to proceed:
 the dossier says so when an operating loss remains.
 """
@@ -24,8 +25,8 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.evidence import ledger
-from app.models import EvidenceRecord, Hypothesis, HypothesisVersion, Venture, WizardResponse
+from app.evidence import gates, ledger
+from app.models import EvidenceRecord, Venture, WizardResponse
 from app.wizard import validation_plan
 
 CHOICES = ("proceed_pilot", "validate_further", "pivot", "hold", "stop")
@@ -89,20 +90,10 @@ async def build_dossier(
     evidence = list(
         (await session.execute(select(EvidenceRecord).where(EvidenceRecord.venture_id == venture.id))).scalars()
     )
-    pairs = [
-        (h, v)
-        for h, v in (
-            await session.execute(
-                select(Hypothesis, HypothesisVersion)
-                .join(HypothesisVersion, HypothesisVersion.hypothesis_id == Hypothesis.id)
-                .where(
-                    Hypothesis.venture_id == venture.id,
-                    HypothesisVersion.version_no == Hypothesis.current_version_no,
-                )
-            )
-        ).all()
-    ]
-    links = await ledger.links_for_versions(session, [v.id for _, v in pairs])
+    gate_context = await gates.load_context(session, venture, responses)
+    pairs, links = gate_context.pairs, gate_context.links
+    gate_results = gates.evaluate_gates(gate_context)
+    blockers = gates.blocking_risks(gate_context.risks)
     key_by_version = {v.id: h.stable_key for h, v in pairs}
 
     qualifying = [e for e in evidence if ledger.qualifies(e)]
@@ -122,6 +113,15 @@ async def build_dossier(
         proceed_reasons.append("critical_experiments_not_passed")
     if not qualifying:
         proceed_reasons.append("no_qualifying_real_evidence")
+    # Proceed-to-pilot needs the applicable gates passed (SRS G6); an open
+    # critical risk is a mandatory block (G3, AT-06).
+    if blockers:
+        proceed_reasons.append("critical_risk_unresolved")
+    proceed_reasons += [
+        f"gate_not_passed:{g['id']}"
+        for g in gate_results["gates"]
+        if g["id"] != "G6" and g["state"] != "passed"
+    ]
 
     warnings: list[str] = []
     if finance and "operating_loss_remains" in finance["warnings"]:
@@ -157,6 +157,15 @@ async def build_dossier(
             ],
         },
         "contradictions": contradictions,
+        "gates": gate_results,
+        "risks": {
+            "total": len(gate_context.risks),
+            "blocking": [
+                {"id": str(r.id), "title": r.title, "lens": r.lens, "residual_severity": r.residual_severity,
+                 "status": r.status}
+                for r in blockers
+            ],
+        },
         "choices": {
             choice: {"available": not (choice == "proceed_pilot" and proceed_reasons),
                      "reasons": proceed_reasons if choice == "proceed_pilot" else []}

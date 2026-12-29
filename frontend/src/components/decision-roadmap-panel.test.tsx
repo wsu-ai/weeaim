@@ -112,4 +112,25 @@ describe("DecisionRoadmapPanel", () => {
     expect(screen.getByTestId("decision-submitted")).toHaveTextContent("abcdef123456");
     expect(await screen.findByRole("radio", { name: D.choices.hold })).toBeChecked();
   });
+
+  it("shows gate badges, blocking risks and gate reasons for proceed", async () => {
+    const withGates = {
+      ...dossier({ available: false, reasons: ["critical_risk_unresolved", "gate_not_passed:G3"] }),
+      gates: {
+        policy_version: "2027.1",
+        faculty_review: "not_configured" as const,
+        gates: [{ id: "G3" as const, key: "mvp_safety", stages: ["mvp"], state: "blocked" as const, failed: ["critical_risk_unresolved"] }],
+      },
+      risks: { total: 1, blocking: [{ id: "k1", title: "Unvetted contractors", lens: "people", residual_severity: "critical", status: "open" }] },
+    };
+    stubApi({ [`${BASE}/decision-dossier`]: { body: withGates }, [`${BASE}/evidence`]: { body: [] } });
+    renderWithProviders(<DecisionRoadmapPanel ventureId="v1" savedAnswers={null} status="not_started" />);
+
+    expect(await screen.findByTestId("gate-G3")).toHaveTextContent("G3");
+    expect(screen.getByTestId("dossier-risks")).toHaveTextContent("Unvetted contractors");
+    const reasons = screen.getByTestId("unavailable-proceed_pilot");
+    expect(reasons).toHaveTextContent(D.reasons.critical_risk_unresolved);
+    expect(reasons).toHaveTextContent("G3 hasn't passed yet.");
+  });
 });
+
